@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm/crmtest"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -19,8 +19,8 @@ func reply(status int, body string) (int, string) { return status, body }
 
 const collectionURL = "https://test.crm.dynamics.com/api/data/v9.2/accounts"
 
-func request() dataleaf.Request {
-	return dataleaf.Request{
+func request() core.Request {
+	return core.Request{
 		Credentials: map[string]string{
 			"environment_url": "https://test.crm.dynamics.com/", "tenant_id": "example.onmicrosoft.com",
 			"client_id": "a03ace70-754d-43b7-9379-0fe1bd10c659", "client_secret": "mock-secret",
@@ -72,8 +72,8 @@ func TestChangeFeedProjectionPagingDeletesAndCheckpoint(t *testing.T) {
 		}
 		return reply(200, `{"value":[{"@odata.context":"ctx/$deletedEntity","id":"A03ACE70-754D-43B7-9379-0FE1BD10C659","reason":"deleted"}],"@odata.deltaLink":"`+collectionURL+`?$deltatoken=2"}`)
 	})
-	var pages []dataleaf.Page
-	err := New(client).Read(context.Background(), request(), func(p dataleaf.Page) error {
+	var pages []core.Page
+	err := New(client).Read(context.Background(), request(), func(p core.Page) error {
 		pages = append(pages, p)
 		return nil
 	})
@@ -99,7 +99,7 @@ func TestChangeFeedRejectsForeignLinksAndReportsExpiredCursor(t *testing.T) {
 		client := fixture(t, func(_ *http.Request) (int, string) {
 			return reply(200, `{"value":[],"@odata.nextLink":"https://other.crm.dynamics.com/api/data/v9.2/accounts?$skiptoken=1"}`)
 		})
-		err := New(client).Read(context.Background(), request(), func(dataleaf.Page) error {
+		err := New(client).Read(context.Background(), request(), func(core.Page) error {
 			t.Fatal("emitted invalid continuation")
 			return nil
 		})
@@ -113,11 +113,11 @@ func TestChangeFeedRejectsForeignLinksAndReportsExpiredCursor(t *testing.T) {
 		})
 		req := request()
 		req.Checkpoint = map[string]any{"format": deltaFormat, "url": collectionURL + "?$deltatoken=1&$select=accountid,balance"}
-		err := New(client).Read(context.Background(), req, func(dataleaf.Page) error {
+		err := New(client).Read(context.Background(), req, func(core.Page) error {
 			t.Fatal("emitted expired checkpoint")
 			return nil
 		})
-		if !errors.Is(err, dataleaf.ErrCheckpointExpired) {
+		if !errors.Is(err, core.ErrCheckpointExpired) {
 			t.Fatalf("checkpoint error = %v", err)
 		}
 	})
@@ -139,11 +139,11 @@ func TestCallerCheckpointCannotBroadenProjection(t *testing.T) {
 			})
 			req := request()
 			req.Checkpoint = map[string]any{"format": deltaFormat, "url": collectionURL + "?" + query}
-			err := New(client).Read(t.Context(), req, func(dataleaf.Page) error {
+			err := New(client).Read(t.Context(), req, func(core.Page) error {
 				t.Fatal("emitted an invalid checkpoint")
 				return nil
 			})
-			if !errors.Is(err, dataleaf.ErrInvalidRequest) {
+			if !errors.Is(err, core.ErrInvalidRequest) {
 				t.Fatalf("expected invalid request, got %v", err)
 			}
 		})
@@ -158,7 +158,7 @@ func TestRejectsNonDataverseHosts(t *testing.T) {
 		req := request()
 		req.Credentials["environment_url"] = host
 		client := fixture(t, func(*http.Request) (int, string) { t.Fatal("contacted " + host); return 0, "" })
-		if err := New(client).Read(t.Context(), req, func(dataleaf.Page) error { return nil }); !errors.Is(err, dataleaf.ErrInvalidRequest) {
+		if err := New(client).Read(t.Context(), req, func(core.Page) error { return nil }); !errors.Is(err, core.ErrInvalidRequest) {
 			t.Errorf("%s: got %v", host, err)
 		}
 	}
@@ -177,7 +177,7 @@ func TestFullReadNullFillsMissingFields(t *testing.T) {
 	req.Options = map[string]string{"mode": "full"}
 	req.BatchSize = 10
 	var rows []map[string]any
-	err := New(client).Read(t.Context(), req, func(p dataleaf.Page) error { rows = append(rows, p.Rows...); return nil })
+	err := New(client).Read(t.Context(), req, func(p core.Page) error { rows = append(rows, p.Rows...); return nil })
 	if err != nil || len(rows) != 1 || len(rows[0]) != 3 {
 		t.Fatalf("err %v rows %v", err, rows)
 	}
@@ -190,22 +190,22 @@ func TestTrackingNeedsPrimaryKeyField(t *testing.T) {
 	client := fixture(t, func(*http.Request) (int, string) { t.Fatal("read data"); return 0, "" })
 	req := request()
 	req.Key = ""
-	if err := New(client).Read(t.Context(), req, func(dataleaf.Page) error { return nil }); !errors.Is(err, dataleaf.ErrInvalidRequest) {
+	if err := New(client).Read(t.Context(), req, func(core.Page) error { return nil }); !errors.Is(err, core.ErrInvalidRequest) {
 		t.Fatalf("got %v", err)
 	}
 }
 
 func TestGoneWithoutCheckpointIsNotExpiry(t *testing.T) {
 	client := fixture(t, func(*http.Request) (int, string) { return reply(410, `{}`) })
-	err := New(client).Read(t.Context(), request(), func(dataleaf.Page) error { return nil })
+	err := New(client).Read(t.Context(), request(), func(core.Page) error { return nil })
 	var status *upstream.StatusError
-	if errors.Is(err, dataleaf.ErrCheckpointExpired) || !errors.As(err, &status) || status.Code != 410 {
+	if errors.Is(err, core.ErrCheckpointExpired) || !errors.As(err, &status) || status.Code != 410 {
 		t.Fatalf("got %v", err)
 	}
 	req := request()
 	req.Checkpoint = map[string]any{"format": deltaFormat, "url": collectionURL + "?$deltatoken=1&$select=accountid,balance"}
-	err = New(client).Read(t.Context(), req, func(dataleaf.Page) error { return nil })
-	if !errors.Is(err, dataleaf.ErrCheckpointExpired) {
+	err = New(client).Read(t.Context(), req, func(core.Page) error { return nil })
+	if !errors.Is(err, core.ErrCheckpointExpired) {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -230,7 +230,7 @@ func TestRetriesAndTokenRefresh(t *testing.T) {
 			})}
 			req := request()
 			req.Options = map[string]string{"mode": "full"}
-			if err := New(client).Read(t.Context(), req, func(dataleaf.Page) error { return nil }); err != nil || hits != 2 {
+			if err := New(client).Read(t.Context(), req, func(core.Page) error { return nil }); err != nil || hits != 2 {
 				t.Fatalf("err %v hits %d", err, hits)
 			}
 			if wantTokens := map[string]int{"unauthorized": 2, "throttled": 1}[name]; tokens != wantTokens {

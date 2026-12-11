@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 const maxHostLength = 255
@@ -32,7 +32,7 @@ func parseCredentials(values map[string]string) (credentials, error) {
 		!(strings.HasSuffix(host, ".workday.com") || strings.HasSuffix(host, ".myworkday.com")) ||
 		!tenantName.MatchString(target.tenant) || !clientName.MatchString(target.clientID) ||
 		!enterprise.VisibleASCII(target.secret) || !enterprise.VisibleASCII(target.refresh) {
-		return credentials{}, fmt.Errorf("%w: invalid Workday host or API client credentials", dataleaf.ErrInvalidRequest)
+		return credentials{}, fmt.Errorf("%w: invalid Workday host or API client credentials", core.ErrInvalidRequest)
 	}
 	return target, nil
 }

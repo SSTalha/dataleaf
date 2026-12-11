@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 type record struct {
@@ -67,7 +67,7 @@ func (p recordsPage) cursor(seen map[string]struct{}) (string, error) {
 func (r *reader) list(ctx context.Context, token, resource string, fields []string, archived bool, visit func(record) error) error {
 	joined := strings.Join(fields, ",")
 	if len(joined) > maxFieldChars {
-		return fmt.Errorf("%w: too many fields for one HubSpot read", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: too many fields for one HubSpot read", core.ErrInvalidRequest)
 	}
 	params := url.Values{"limit": {strconv.Itoa(listPageSize)}, "properties": {joined}, "archived": {strconv.FormatBool(archived)}}
 	seen := make(map[string]struct{})

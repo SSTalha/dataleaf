@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise/testsource"
 	"github.com/SSTalha/dataleaf/connectors/workday"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
-func request(fields ...string) dataleaf.Request {
-	return dataleaf.Request{
+func request(fields ...string) core.Request {
+	return core.Request{
 		Resource: "jobs", Fields: fields,
 		Credentials: map[string]string{
 			"host": "wd1.workday.com", "tenant": "test", "client_id": "c",
@@ -23,9 +23,9 @@ func request(fields ...string) dataleaf.Request {
 	}
 }
 
-func run(r dataleaf.Reader, req dataleaf.Request) ([]map[string]any, error) {
+func run(r core.Reader, req core.Request) ([]map[string]any, error) {
 	var rows []map[string]any
-	err := r.Read(context.Background(), req, func(p dataleaf.Page) error {
+	err := r.Read(context.Background(), req, func(p core.Page) error {
 		rows = append(rows, p.Rows...)
 		return nil
 	})
@@ -117,21 +117,21 @@ func TestBadCredentialsAndFieldsNeverReachNetwork(t *testing.T) {
 		t.Fatal("request reached Workday")
 		return 400, "{}"
 	})
-	cases := map[string]func(*dataleaf.Request){
-		"host not workday": func(r *dataleaf.Request) { r.Credentials["host"] = "evil.example.com" },
-		"host injection":   func(r *dataleaf.Request) { r.Credentials["host"] = "a.workday.com@evil.com" },
-		"bad tenant":       func(r *dataleaf.Request) { r.Credentials["tenant"] = "a/b" },
-		"empty secret":     func(r *dataleaf.Request) { r.Credentials["client_secret"] = " " },
-		"unknown resource": func(r *dataleaf.Request) { r.Resource = "payroll" },
-		"checkpoint":       func(r *dataleaf.Request) { r.Checkpoint = map[string]any{"a": 1} },
-		"too deep field":   func(r *dataleaf.Request) { r.Fields = []string{"a.b.c"} },
-		"empty head":       func(r *dataleaf.Request) { r.Fields = []string{".b"} },
-		"empty tail":       func(r *dataleaf.Request) { r.Fields = []string{"a."} },
+	cases := map[string]func(*core.Request){
+		"host not workday": func(r *core.Request) { r.Credentials["host"] = "evil.example.com" },
+		"host injection":   func(r *core.Request) { r.Credentials["host"] = "a.workday.com@evil.com" },
+		"bad tenant":       func(r *core.Request) { r.Credentials["tenant"] = "a/b" },
+		"empty secret":     func(r *core.Request) { r.Credentials["client_secret"] = " " },
+		"unknown resource": func(r *core.Request) { r.Resource = "payroll" },
+		"checkpoint":       func(r *core.Request) { r.Checkpoint = map[string]any{"a": 1} },
+		"too deep field":   func(r *core.Request) { r.Fields = []string{"a.b.c"} },
+		"empty head":       func(r *core.Request) { r.Fields = []string{".b"} },
+		"empty tail":       func(r *core.Request) { r.Fields = []string{"a."} },
 	}
 	for name, mutate := range cases {
 		req := request("id")
 		mutate(&req)
-		if _, err := run(workday.New(client), req); !errors.Is(err, dataleaf.ErrInvalidRequest) {
+		if _, err := run(workday.New(client), req); !errors.Is(err, core.ErrInvalidRequest) {
 			t.Errorf("%s: got %v", name, err)
 		}
 	}
@@ -182,7 +182,7 @@ func TestCancellationStopsPaging(t *testing.T) {
 		return 200, `{"data":[{"id":"a"}],"total":500}`
 	})
 	ctx, cancel := context.WithCancel(context.Background())
-	err := workday.New(client).Read(ctx, request("id"), func(dataleaf.Page) error {
+	err := workday.New(client).Read(ctx, request("id"), func(core.Page) error {
 		cancel()
 		return nil
 	})

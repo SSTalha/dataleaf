@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 	"net"
 	"net/url"
 	"strings"
@@ -79,7 +79,7 @@ func TestSelectStatementRejectsInjectionAttempts(t *testing.T) {
 		t.Fatalf("got %q, %v", got, err)
 	}
 	for _, resource := range []string{"", ".t", "s.", "a\x00.b"} {
-		if _, err := r.selectStatement(resource, []string{"id"}); !errors.Is(err, dataleaf.ErrInvalidRequest) {
+		if _, err := r.selectStatement(resource, []string{"id"}); !errors.Is(err, core.ErrInvalidRequest) {
 			t.Fatalf("resource %q: %v", resource, err)
 		}
 	}
@@ -97,12 +97,12 @@ func TestVersionGate(t *testing.T) {
 }
 
 func TestReadRejectsModeAndCheckpoint(t *testing.T) {
-	for _, req := range []dataleaf.Request{
+	for _, req := range []core.Request{
 		{Resource: "s.t", Fields: []string{"id"}, Options: map[string]string{"mode": "incremental"}},
 		{Resource: "s.t", Fields: []string{"id"}, Checkpoint: map[string]any{"a": 1}},
 	} {
 		err := reader{}.Read(context.Background(), req, nil)
-		if !errors.Is(err, dataleaf.ErrInvalidRequest) {
+		if !errors.Is(err, core.ErrInvalidRequest) {
 			t.Fatalf("expected invalid request, got %v", err)
 		}
 	}
@@ -119,7 +119,7 @@ func TestPostgresSSLMode(t *testing.T) {
 		t.Fatalf("relaxed sslmode: %s", dsn)
 	}
 	creds["sslmode"] = "verify-full&host=evil"
-	if _, _, err = (reader{postgres: true}).connectionURL(creds); !errors.Is(err, dataleaf.ErrInvalidRequest) {
+	if _, _, err = (reader{postgres: true}).connectionURL(creds); !errors.Is(err, core.ErrInvalidRequest) {
 		t.Fatalf("expected rejection, got %v", err)
 	}
 }

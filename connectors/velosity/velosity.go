@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -20,11 +20,11 @@ const maxPages = 100_000
 type reader struct{ client *http.Client }
 
 // New creates a Velosity reader with a reusable HTTP transport.
-func New(client *http.Client) dataleaf.Reader {
+func New(client *http.Client) core.Reader {
 	return reader{client: upstream.Client(client)}
 }
 
-func (r reader) Read(ctx context.Context, request dataleaf.Request, emit func(dataleaf.Page) error) error {
+func (r reader) Read(ctx context.Context, request core.Request, emit func(core.Page) error) error {
 	op, key, err := plan(&request)
 	if err != nil {
 		return err
@@ -44,12 +44,12 @@ func (r reader) Read(ctx context.Context, request dataleaf.Request, emit func(da
 			rows[i] = project(row, request.Fields)
 		}
 		for chunk := range slices.Chunk(rows, request.BatchSize) {
-			if err := emit(dataleaf.Page{Rows: chunk}); err != nil {
+			if err := emit(core.Page{Rows: chunk}); err != nil {
 				return err
 			}
 		}
 		if op.shape != shapePage || len(rows) == 0 {
-			return emit(dataleaf.Page{Complete: true})
+			return emit(core.Page{Complete: true})
 		}
 	}
 	return errors.New("Velosity exceeded the page limit")
@@ -57,27 +57,27 @@ func (r reader) Read(ctx context.Context, request dataleaf.Request, emit func(da
 
 // plan validates the request: operation, key, then full-read guard and fields.
 // Strict projection is unsupported because Velosity returns whole records.
-func plan(request *dataleaf.Request) (operation, string, error) {
+func plan(request *core.Request) (operation, string, error) {
 	if err := request.Validate(); err != nil {
 		return operation{}, "", err
 	}
 	op, ok := operations[request.Resource]
 	if !ok {
-		return operation{}, "", fmt.Errorf("%w: choose a supported Velosity collection", dataleaf.ErrInvalidRequest)
+		return operation{}, "", fmt.Errorf("%w: choose a supported Velosity collection", core.ErrInvalidRequest)
 	}
 	if request.StrictProjection {
-		return operation{}, "", dataleaf.ErrProjection
+		return operation{}, "", core.ErrProjection
 	}
 	key := strings.TrimSpace(request.Credentials["api_key"])
 	if !enterprise.VisibleASCII(key) {
-		return operation{}, "", fmt.Errorf("%w: enter a printable Velosity API key", dataleaf.ErrInvalidRequest)
+		return operation{}, "", fmt.Errorf("%w: enter a printable Velosity API key", core.ErrInvalidRequest)
 	}
 	if err := enterprise.RequireFull(*request); err != nil {
 		return operation{}, "", err
 	}
 	for _, field := range request.Fields {
 		if _, ok := op.fields[field]; !ok {
-			return operation{}, "", fmt.Errorf("%w: field is unavailable in this Velosity collection", dataleaf.ErrInvalidRequest)
+			return operation{}, "", fmt.Errorf("%w: field is unavailable in this Velosity collection", core.ErrInvalidRequest)
 		}
 	}
 	return op, key, nil

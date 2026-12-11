@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -35,7 +35,7 @@ type reader struct {
 	cache  ttlCache
 }
 
-func New(client *http.Client) dataleaf.Reader {
+func New(client *http.Client) core.Reader {
 	return &reader{client: upstream.Client(client)}
 }
 
@@ -52,7 +52,7 @@ type plan struct {
 	query     url.Values
 }
 
-func (r *reader) Read(ctx context.Context, req dataleaf.Request, emit func(dataleaf.Page) error) error {
+func (r *reader) Read(ctx context.Context, req core.Request, emit func(core.Page) error) error {
 	p, err := r.plan(ctx, req)
 	if err != nil {
 		return err
@@ -60,19 +60,19 @@ func (r *reader) Read(ctx context.Context, req dataleaf.Request, emit func(datal
 	return r.stream(ctx, req, p, emit)
 }
 
-func (r *reader) plan(ctx context.Context, req dataleaf.Request) (*plan, error) {
+func (r *reader) plan(ctx context.Context, req core.Request) (*plan, error) {
 	if err := req.Validate(); err != nil {
 		return nil, err
 	}
 	if !sourceName.MatchString(req.Resource) {
-		return nil, fmt.Errorf("%w: invalid NetSuite record type", dataleaf.ErrInvalidRequest)
+		return nil, fmt.Errorf("%w: invalid NetSuite record type", core.ErrInvalidRequest)
 	}
 	fields, projected, err := sourceFields(req.Fields)
 	if err != nil {
 		return nil, err
 	}
 	if req.StrictProjection && !projected {
-		return nil, fmt.Errorf("%w: NetSuite returns the parent field for a nested selection", dataleaf.ErrProjection)
+		return nil, fmt.Errorf("%w: NetSuite returns the parent field for a nested selection", core.ErrProjection)
 	}
 	target, err := parseCredentials(req.Credentials)
 	if err != nil {
@@ -80,10 +80,10 @@ func (r *reader) plan(ctx context.Context, req dataleaf.Request) (*plan, error) 
 	}
 	mode := req.Options["mode"]
 	if mode != "" && mode != "watermark" && mode != "full" {
-		return nil, fmt.Errorf("%w: choose full or watermark NetSuite mode", dataleaf.ErrInvalidRequest)
+		return nil, fmt.Errorf("%w: choose full or watermark NetSuite mode", core.ErrInvalidRequest)
 	}
 	if mode == "full" && len(req.Checkpoint) != 0 {
-		return nil, fmt.Errorf("%w: a full read does not accept a NetSuite checkpoint", dataleaf.ErrInvalidRequest)
+		return nil, fmt.Errorf("%w: a full read does not accept a NetSuite checkpoint", core.ErrInvalidRequest)
 	}
 	meta, err := r.metadata(ctx, target, req.Resource)
 	if err != nil {
@@ -91,7 +91,7 @@ func (r *reader) plan(ctx context.Context, req dataleaf.Request) (*plan, error) 
 	}
 	for _, head := range fields {
 		if _, ok := meta.properties[head]; !ok && head != keyField {
-			return nil, fmt.Errorf("%w: unknown NetSuite field %q", dataleaf.ErrInvalidRequest, head)
+			return nil, fmt.Errorf("%w: unknown NetSuite field %q", core.ErrInvalidRequest, head)
 		}
 	}
 	p := &plan{
@@ -103,16 +103,16 @@ func (r *reader) plan(ctx context.Context, req dataleaf.Request) (*plan, error) 
 	}
 	if meta.cursor == "" {
 		if len(req.Checkpoint) != 0 || mode == "watermark" {
-			return nil, fmt.Errorf("%w: this NetSuite record type has no modification time", dataleaf.ErrInvalidRequest)
+			return nil, fmt.Errorf("%w: this NetSuite record type has no modification time", core.ErrInvalidRequest)
 		}
 		return p, nil
 	}
 	return p, r.planWatermark(ctx, req, p, meta.cursor)
 }
 
-func (r *reader) planWatermark(ctx context.Context, req dataleaf.Request, p *plan, cursor string) error {
+func (r *reader) planWatermark(ctx context.Context, req core.Request, p *plan, cursor string) error {
 	if req.Key != "" && req.Key != keyField {
-		return fmt.Errorf("%w: NetSuite watermark reads use id as the key", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: NetSuite watermark reads use id as the key", core.ErrInvalidRequest)
 	}
 	var err error
 	p.cursor = cursor
@@ -139,8 +139,8 @@ func (r *reader) planWatermark(ctx context.Context, req dataleaf.Request, p *pla
 // (usually locked by a user workflow) is skipped for this run but may still
 // exist, so the checkpoint is held at its previous value instead of advancing
 // past it; the next run retries it. Any other record error fails the read.
-func (r *reader) stream(ctx context.Context, req dataleaf.Request, p *plan, emit func(dataleaf.Page) error) error {
-	out := crm.NewBatch(req.BatchSize, func(page dataleaf.Page) error {
+func (r *reader) stream(ctx context.Context, req core.Request, p *plan, emit func(core.Page) error) error {
+	out := crm.NewBatch(req.BatchSize, func(page core.Page) error {
 		page.ProjectionAtSource = p.projected
 		return emit(page)
 	})
@@ -168,7 +168,7 @@ func (r *reader) stream(ctx context.Context, req dataleaf.Request, p *plan, emit
 	return out.Complete(p.checkpoint(mark.last, skipped.rejected.Load() > 0))
 }
 
-func (r *reader) readRecords(ctx context.Context, req dataleaf.Request, p *plan, page listing, mark *watermark, skipped *skips, out *crm.Batch) error {
+func (r *reader) readRecords(ctx context.Context, req core.Request, p *plan, page listing, mark *watermark, skipped *skips, out *crm.Batch) error {
 	for start := 0; start < len(page.Items); start += recordBatchSize {
 		ids, err := idsFrom(page.Items[start:min(start+recordBatchSize, len(page.Items))])
 		if err != nil {
@@ -244,7 +244,7 @@ func sourceFields(fields []string) ([]string, bool, error) {
 	for _, field := range fields {
 		parent, part, nested := strings.Cut(field, ".")
 		if !sourceName.MatchString(parent) || nested && !sourceName.MatchString(part) {
-			return nil, false, fmt.Errorf("%w: invalid NetSuite field", dataleaf.ErrInvalidRequest)
+			return nil, false, fmt.Errorf("%w: invalid NetSuite field", core.ErrInvalidRequest)
 		}
 		if nested && !slices.Contains(fields, parent) {
 			projected = false

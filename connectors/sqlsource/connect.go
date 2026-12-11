@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 	mssql "github.com/microsoft/go-mssqldb"
@@ -103,9 +103,13 @@ func (r reader) connect(ctx context.Context, db *sql.DB) (*sql.Conn, error) {
 		case errors.Is(err, errUnsupportedVersion):
 			return nil, errUnsupportedVersion
 		case errors.Is(err, errBlockedAddress):
-			return nil, fmt.Errorf("%w: %w", dataleaf.ErrInvalidRequest, errBlockedAddress)
+			return nil, fmt.Errorf("%w: %w", core.ErrInvalidRequest, errBlockedAddress)
 		case r.postgres || !errors.As(err, &sourceError) || sourceError.Number != azureResumingError:
-			return nil, safeError(ctx, "could not connect to the source database")
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			// %v, not %w: the cause is for the operator's debug log only, and must not change how the error is classified.
+			return nil, fmt.Errorf("could not connect to the source database: %v", err)
 		}
 		timer := time.NewTimer(azureResumingRetry)
 		select {

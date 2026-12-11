@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 const maxAccountLen = 40
@@ -32,7 +32,7 @@ func parseCredentials(values map[string]string) (credentials, error) {
 	if len(target.account) > maxAccountLen || !accountName.MatchString(target.account) ||
 		!tokenName.MatchString(target.consumerKey) || !tokenName.MatchString(target.tokenID) ||
 		!secretName.MatchString(target.consumerSecret) || !secretName.MatchString(target.tokenSecret) {
-		return credentials{}, fmt.Errorf("%w: invalid NetSuite account or token credentials", dataleaf.ErrInvalidRequest)
+		return credentials{}, fmt.Errorf("%w: invalid NetSuite account or token credentials", core.ErrInvalidRequest)
 	}
 	return target, nil
 }

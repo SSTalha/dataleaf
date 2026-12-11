@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -38,17 +38,17 @@ var (
 type reader struct {
 	client *http.Client
 	mu     sync.Mutex
-	cache  map[[32]byte]cachedEntity
+	cache  map[[32]byte]cachedSets
 }
 
 // New creates an SAP S/4HANA reader with a reusable HTTP transport and metadata cache.
-func New(client *http.Client) dataleaf.Reader {
+func New(client *http.Client) core.Reader {
 	c := upstream.Client(client)
 	c.Timeout = clientTimeout
-	return &reader{client: c, cache: make(map[[32]byte]cachedEntity)}
+	return &reader{client: c, cache: make(map[[32]byte]cachedSets)}
 }
 
-func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(dataleaf.Page) error) error {
+func (r *reader) Read(ctx context.Context, request core.Request, emit func(core.Page) error) error {
 	if err := request.Validate(); err != nil {
 		return err
 	}
@@ -57,7 +57,7 @@ func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(d
 	}
 	cut := strings.LastIndexByte(request.Resource, '/')
 	if cut < 0 || !servicePattern.MatchString(request.Resource[:cut]) || !namePattern.MatchString(request.Resource[cut+1:]) {
-		return fmt.Errorf("%w: enter an SAP OData V2 collection path", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: enter an SAP OData V2 collection path", core.ErrInvalidRequest)
 	}
 	t, err := parseCredentials(request.Credentials)
 	if err != nil {
@@ -84,7 +84,7 @@ func selectFields(requested []string, spec entity) ([]string, error) {
 			continue
 		}
 		if _, exists := spec.properties[field]; !exists {
-			return nil, fmt.Errorf("%w: field is unavailable in this SAP collection", dataleaf.ErrInvalidRequest)
+			return nil, fmt.Errorf("%w: field is unavailable in this SAP collection", core.ErrInvalidRequest)
 		}
 		fields = append(fields, field)
 	}

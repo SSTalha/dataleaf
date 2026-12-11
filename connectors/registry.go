@@ -2,7 +2,6 @@
 package connectors
 
 import (
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/dataverse"
 	"github.com/SSTalha/dataleaf/connectors/fieldglass"
 	"github.com/SSTalha/dataleaf/connectors/hubspot"
@@ -13,14 +12,15 @@ import (
 	"github.com/SSTalha/dataleaf/connectors/sqlsource"
 	"github.com/SSTalha/dataleaf/connectors/velosity"
 	"github.com/SSTalha/dataleaf/connectors/workday"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 // Registry returns the readers keyed by connector ID. sap_s4hana is registered
 // only when enableSAPS4HANA is true (DATALEAF_ENABLE_SAP_S4HANA=true); when it
 // is absent the service answers 404 "connector unavailable" for that ID, exactly
 // as for an unknown connector.
-func Registry(enableSAPS4HANA bool) map[string]dataleaf.Reader {
-	readers := map[string]dataleaf.Reader{
+func Registry(enableSAPS4HANA bool) map[string]core.Reader {
+	readers := map[string]core.Reader{
 		"postgres":       sqlsource.Postgres(),
 		"azure_sql":      sqlsource.SQLServer(),
 		"ms_dataverse":   dataverse.New(nil),

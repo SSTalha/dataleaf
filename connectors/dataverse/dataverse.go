@@ -13,8 +13,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -54,7 +54,7 @@ type reader struct {
 }
 
 // New creates a Dataverse reader with a reusable HTTP transport and token cache.
-func New(client *http.Client) dataleaf.Reader {
+func New(client *http.Client) core.Reader {
 	return &reader{client: upstream.Client(client)}
 }
 
@@ -64,7 +64,7 @@ func projection(fields []string) (selected, canonical []string, labels bool, err
 	for _, field := range fields {
 		base := strings.TrimSuffix(field, labelSuffix)
 		if !fieldName.MatchString(base) {
-			return nil, nil, false, fmt.Errorf("%w: invalid Dataverse field", dataleaf.ErrInvalidRequest)
+			return nil, nil, false, fmt.Errorf("%w: invalid Dataverse field", core.ErrInvalidRequest)
 		}
 		if !slices.Contains(selected, base) {
 			selected = append(selected, base)
@@ -82,22 +82,22 @@ func fieldsDigest(canonical []string) string {
 }
 
 // checkResume rejects checkpoints that cannot be used with this request.
-func checkResume(request dataleaf.Request, mode, digest string) error {
+func checkResume(request core.Request, mode, digest string) error {
 	if len(request.Checkpoint) == 0 {
 		return nil
 	}
 	if mode == "full" {
-		return fmt.Errorf("%w: a full read cannot resume a checkpoint", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: a full read cannot resume a checkpoint", core.ErrInvalidRequest)
 	}
 	format, _ := request.Checkpoint["format"].(string)
 	previous, hasDigest := request.Checkpoint["fields"]
 	if format != deltaFormat || (hasDigest && previous != digest) {
-		return dataleaf.ErrCheckpointExpired
+		return core.ErrCheckpointExpired
 	}
 	return nil
 }
 
-func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(dataleaf.Page) error) error {
+func (r *reader) Read(ctx context.Context, request core.Request, emit func(core.Page) error) error {
 	if err := request.Validate(); err != nil {
 		return err
 	}
@@ -107,7 +107,7 @@ func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(d
 	}
 	mode := request.Options["mode"]
 	if mode != "" && mode != "full" && mode != "change_feed" {
-		return fmt.Errorf("%w: unsupported Dataverse read mode", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: unsupported Dataverse read mode", core.ErrInvalidRequest)
 	}
 	selected, canonical, labels, err := projection(request.Fields)
 	if err != nil {
@@ -124,11 +124,11 @@ func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(d
 	tracking := table.ChangeTrackingEnabled && mode != "full"
 	switch {
 	case request.Key != "" && request.Key != table.PrimaryIDAttribute:
-		return fmt.Errorf("%w: use the Dataverse primary ID as the sync key", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: use the Dataverse primary ID as the sync key", core.ErrInvalidRequest)
 	case !tracking && len(request.Checkpoint) > 0:
-		return dataleaf.ErrCheckpointExpired
+		return core.ErrCheckpointExpired
 	case !tracking && mode == "change_feed":
-		return fmt.Errorf("%w: Dataverse change tracking is disabled for this object", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: Dataverse change tracking is disabled for this object", core.ErrInvalidRequest)
 	}
 	if tracking {
 		if err := crm.RequireKey(request, table.PrimaryIDAttribute); err != nil {
@@ -144,7 +144,7 @@ func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(d
 	if len(request.Checkpoint) > 0 {
 		start, _ = request.Checkpoint["url"].(string)
 		if !validCheckpointLink(start, t.host, path, canonical) {
-			return fmt.Errorf("%w: invalid Dataverse checkpoint link", dataleaf.ErrInvalidRequest)
+			return fmt.Errorf("%w: invalid Dataverse checkpoint link", core.ErrInvalidRequest)
 		}
 	}
 	return r.readPages(ctx, job{t, request, path, start, digest, labels, tracking}, emit)
@@ -153,7 +153,7 @@ func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(d
 func (r *reader) resolve(ctx context.Context, t target, resource string) (table, error) {
 	entity, known := curated[resource]
 	if !known && (!entityName.MatchString(resource) || strings.HasPrefix(resource, "get_")) {
-		return table{}, fmt.Errorf("%w: choose a Dataverse collection", dataleaf.ErrInvalidRequest)
+		return table{}, fmt.Errorf("%w: choose a Dataverse collection", core.ErrInvalidRequest)
 	}
 	selection := url.Values{"$select": {"EntitySetName,PrimaryIdAttribute,ChangeTrackingEnabled"}}
 	filter := "LogicalName eq '" + resource + "'"

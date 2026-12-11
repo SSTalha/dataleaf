@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -21,12 +21,28 @@ const (
 	maxRetryWait = 10 // seconds
 )
 
-var collections = map[string][]url.Values{
-	"workers":     {{"includeTerminatedWorkers": {"true"}}},
-	"jobFamilies": {{}, {"inactive": {"true"}}},
-	"jobProfiles": {{"includeInactive": {"true"}}},
-	"jobs":        {{}},
+// collection is a supported Workday collection of the staffing API. Several params mean several reads whose
+// results are combined: `inactive=true` on job families returns only the inactive ones.
+type collection struct {
+	api, label, singular string
+	params               []url.Values
 }
+
+// collectionList is in the order Describe offers the collections; the first is the recommended starting set.
+var collectionList = []collection{
+	{"workers", "Workers", "worker", []url.Values{{"includeTerminatedWorkers": {"true"}}}},
+	{"jobFamilies", "Job families", "job family", []url.Values{{}, {"inactive": {"true"}}}},
+	{"jobProfiles", "Job profiles", "job profile", []url.Values{{"includeInactive": {"true"}}}},
+	{"jobs", "Jobs", "job", []url.Values{{}}},
+}
+
+var collections = func() map[string][]url.Values {
+	byAPI := make(map[string][]url.Values, len(collectionList))
+	for _, c := range collectionList {
+		byAPI[c.api] = c.params
+	}
+	return byAPI
+}()
 
 type reader struct {
 	client *http.Client
@@ -35,11 +51,11 @@ type reader struct {
 }
 
 // New creates a Workday reader that caches access tokens between reads.
-func New(client *http.Client) dataleaf.Reader {
+func New(client *http.Client) core.Reader {
 	return &reader{client: upstream.Client(client), tokens: make(map[[32]byte]token)}
 }
 
-func (r *reader) Read(ctx context.Context, req dataleaf.Request, emit func(dataleaf.Page) error) error {
+func (r *reader) Read(ctx context.Context, req core.Request, emit func(core.Page) error) error {
 	params, err := validate(&req)
 	if err != nil {
 		return err
@@ -53,19 +69,19 @@ func (r *reader) Read(ctx context.Context, req dataleaf.Request, emit func(datal
 			return err
 		}
 	}
-	return emit(dataleaf.Page{Complete: true})
+	return emit(core.Page{Complete: true})
 }
 
-func validate(req *dataleaf.Request) ([]url.Values, error) {
+func validate(req *core.Request) ([]url.Values, error) {
 	if err := req.Validate(); err != nil {
 		return nil, err
 	}
 	params, ok := collections[req.Resource]
 	if !ok {
-		return nil, fmt.Errorf("%w: choose a supported Workday collection", dataleaf.ErrInvalidRequest)
+		return nil, fmt.Errorf("%w: choose a supported Workday collection", core.ErrInvalidRequest)
 	}
 	if req.StrictProjection {
-		return nil, fmt.Errorf("%w: Workday collections return all available fields", dataleaf.ErrProjection)
+		return nil, fmt.Errorf("%w: Workday collections return all available fields", core.ErrProjection)
 	}
 	if err := enterprise.RequireFull(*req); err != nil {
 		return nil, err
@@ -73,7 +89,7 @@ func validate(req *dataleaf.Request) ([]url.Values, error) {
 	for _, field := range req.Fields {
 		first, second, nested := strings.Cut(field, ".")
 		if first == "" || nested && (second == "" || strings.Contains(second, ".")) {
-			return nil, fmt.Errorf("%w: invalid Workday field", dataleaf.ErrInvalidRequest)
+			return nil, fmt.Errorf("%w: invalid Workday field", core.ErrInvalidRequest)
 		}
 	}
 	return params, nil

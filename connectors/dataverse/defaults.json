@@ -1,0 +1,130 @@
+{
+ "tables": [
+  {
+   "name": "Opportunity",
+   "table": "opportunity",
+   "resource": "list_opportunities",
+   "description": "Dataverse opportunities (pipeline) with stage, owner, estimated value, close date, probability and forecast category. Shows current values only, not stage history.",
+   "fields": [
+    "opportunityid",
+    "name",
+    "_parentaccountid_value",
+    "_parentaccountid_value_label",
+    "_ownerid_value",
+    "_ownerid_value_label",
+    "statecode",
+    "statecode_label",
+    "statuscode_label",
+    "stepname",
+    "salesstage_label",
+    "estimatedvalue",
+    "estimatedclosedate",
+    "closeprobability",
+    "msdyn_forecastcategory_label",
+    "actualvalue",
+    "actualclosedate",
+    "_transactioncurrencyid_value_label",
+    "createdon",
+    "modifiedon"
+   ]
+  },
+  {
+   "name": "Account",
+   "table": "account",
+   "resource": "list_accounts",
+   "description": "Dataverse accounts (customers) and their IDs.",
+   "fields": [
+    "accountid",
+    "name",
+    "accountnumber",
+    "_parentaccountid_value",
+    "_parentaccountid_value_label",
+    "_ownerid_value",
+    "_ownerid_value_label",
+    "address1_city",
+    "address1_country",
+    "statecode_label",
+    "createdon",
+    "modifiedon"
+   ]
+  },
+  {
+   "name": "Contact",
+   "table": "contact",
+   "resource": "list_contacts",
+   "description": "Dataverse contacts and their parent customer references.",
+   "fields": [
+    "contactid",
+    "fullname",
+    "firstname",
+    "lastname",
+    "emailaddress1",
+    "jobtitle",
+    "_parentcustomerid_value",
+    "_parentcustomerid_value_label",
+    "createdon",
+    "modifiedon"
+   ]
+  },
+  {
+   "name": "User",
+   "table": "systemuser",
+   "resource": "list_users",
+   "description": "Dataverse users for opportunity owner linkage.",
+   "fields": [
+    "systemuserid",
+    "fullname",
+    "internalemailaddress",
+    "title",
+    "isdisabled"
+   ]
+  },
+  {
+   "name": "Opportunity product",
+   "table": "opportunityproduct",
+   "resource": "list_opportunity_products",
+   "description": "The product lines on an opportunity, with quantity, unit price and amount.",
+   "fields": [
+    "opportunityproductid",
+    "_opportunityid_value",
+    "_productid_value",
+    "_productid_value_label",
+    "productdescription",
+    "quantity",
+    "priceperunit",
+    "extendedamount"
+   ]
+  },
+  {
+   "name": "Product",
+   "table": "product",
+   "resource": "list_products",
+   "description": "Dataverse catalogue products and their IDs for opportunity product references.",
+   "fields": [
+    "productid",
+    "name",
+    "productnumber",
+    "description",
+    "statecode",
+    "statecode_label",
+    "createdon",
+    "modifiedon"
+   ]
+  },
+  {
+   "name": "Team",
+   "table": "team",
+   "resource": "list_teams",
+   "description": "Dataverse teams, including teams that can own accounts and opportunities.",
+   "fields": [
+    "teamid",
+    "name",
+    "description",
+    "teamtype",
+    "teamtype_label",
+    "createdon",
+    "modifiedon"
+   ]
+  }
+ ]
+}

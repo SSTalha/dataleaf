@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -86,6 +86,10 @@ func (s *session) signIn(ctx context.Context) (string, error) {
 	}
 	err := crm.JSON(ctx, s.client, http.MethodPost, s.host+"/services/oauth2/token",
 		http.Header{"Content-Type": {"application/x-www-form-urlencoded"}}, []byte(values.Encode()), maxTokenBytes, &response)
+	var status *upstream.StatusError
+	if errors.As(err, &status) && status.Code >= 400 && status.Code < 500 && status.Code != http.StatusTooManyRequests {
+		return "", &upstream.StatusError{Code: http.StatusUnauthorized} // any refusal at sign-in means the app credentials are wrong
+	}
 	if err != nil {
 		return "", err
 	}
@@ -120,7 +124,7 @@ func (s *session) get(ctx context.Context, path string, maxBytes int64, response
 func (s *session) query(ctx context.Context, query string, deleted bool, visit func(map[string]any) error) error {
 	encoded := url.Values{"q": {query}}.Encode()
 	if len(encoded) > maxQueryChars {
-		return errors.Join(dataleaf.ErrInvalidRequest, errors.New("too many fields for one Salesforce query"))
+		return errors.Join(core.ErrInvalidRequest, errors.New("too many fields for one Salesforce query"))
 	}
 	path := apiPath + "/query"
 	if deleted {

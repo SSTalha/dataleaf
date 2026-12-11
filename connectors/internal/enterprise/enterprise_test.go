@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 func TestProject(t *testing.T) {
@@ -48,17 +48,17 @@ func TestProject(t *testing.T) {
 func TestRequireFull(t *testing.T) {
 	tests := []struct {
 		name string
-		req  dataleaf.Request
+		req  core.Request
 		ok   bool
 	}{
-		{"default", dataleaf.Request{}, true},
-		{"explicit full", dataleaf.Request{Options: map[string]string{"mode": "full"}}, true},
-		{"incremental", dataleaf.Request{Options: map[string]string{"mode": "incremental"}}, false},
-		{"checkpoint", dataleaf.Request{Checkpoint: map[string]any{"cursor": 1}}, false},
+		{"default", core.Request{}, true},
+		{"explicit full", core.Request{Options: map[string]string{"mode": "full"}}, true},
+		{"incremental", core.Request{Options: map[string]string{"mode": "incremental"}}, false},
+		{"checkpoint", core.Request{Checkpoint: map[string]any{"cursor": 1}}, false},
 	}
 	for _, tc := range tests {
 		err := RequireFull(tc.req)
-		if tc.ok != (err == nil) || (err != nil && !errors.Is(err, dataleaf.ErrInvalidRequest)) {
+		if tc.ok != (err == nil) || (err != nil && !errors.Is(err, core.ErrInvalidRequest)) {
 			t.Errorf("%s: %v", tc.name, err)
 		}
 	}

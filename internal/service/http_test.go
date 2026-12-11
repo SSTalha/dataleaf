@@ -11,25 +11,25 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
-type readerFunc func(context.Context, dataleaf.Request, func(dataleaf.Page) error) error
+type readerFunc func(context.Context, core.Request, func(core.Page) error) error
 
-func (f readerFunc) Read(ctx context.Context, r dataleaf.Request, emit func(dataleaf.Page) error) error {
+func (f readerFunc) Read(ctx context.Context, r core.Request, emit func(core.Page) error) error {
 	return f(ctx, r, emit)
 }
 
 func TestStreamsPagesAndTerminalCheckpoint(t *testing.T) {
-	read := readerFunc(func(_ context.Context, r dataleaf.Request, emit func(dataleaf.Page) error) error {
-		if r.BatchSize != dataleaf.DefaultBatchSize || r.Fields[0] != "id" {
+	read := readerFunc(func(_ context.Context, r core.Request, emit func(core.Page) error) error {
+		if r.BatchSize != core.DefaultBatchSize || r.Fields[0] != "id" {
 			t.Fatalf("invalid request passed to reader: %v", r.Fields)
 		}
-		if err := emit(dataleaf.Page{Rows: []map[string]any{{"id": json.Number("9007199254740993")}}, ProjectionAtSource: true}); err != nil {
+		if err := emit(core.Page{Rows: []map[string]any{{"id": json.Number("9007199254740993")}}, ProjectionAtSource: true}); err != nil {
 			return err
 		}
-		return emit(dataleaf.Page{Complete: true, ProjectionAtSource: true, Checkpoint: map[string]any{"since": "now"}})
+		return emit(core.Page{Complete: true, ProjectionAtSource: true, Checkpoint: map[string]any{"since": "now"}})
 	})
 	recorder := perform(t, read, "test-secret", `"strict_projection":true`)
 	if recorder.Code != http.StatusOK || !recorder.Flushed || recorder.Header().Get("Content-Type") != "application/x-ndjson" {
@@ -50,11 +50,11 @@ func TestStreamsPagesAndTerminalCheckpoint(t *testing.T) {
 }
 
 func TestWithholdsCheckpointAfterSourceFailure(t *testing.T) {
-	read := readerFunc(func(_ context.Context, _ dataleaf.Request, emit func(dataleaf.Page) error) error {
-		if err := emit(dataleaf.Page{Rows: []map[string]any{{"id": 1}}}); err != nil {
+	read := readerFunc(func(_ context.Context, _ core.Request, emit func(core.Page) error) error {
+		if err := emit(core.Page{Rows: []map[string]any{{"id": 1}}}); err != nil {
 			return err
 		}
-		if err := emit(dataleaf.Page{Complete: true, Checkpoint: map[string]any{"token": "unsafe-token"}}); err != nil {
+		if err := emit(core.Page{Complete: true, Checkpoint: map[string]any{"token": "unsafe-token"}}); err != nil {
 			return err
 		}
 		return errors.New("credential in internal error")
@@ -67,11 +67,11 @@ func TestWithholdsCheckpointAfterSourceFailure(t *testing.T) {
 }
 
 func TestCheckpointExpiryAfterStreamingStarts(t *testing.T) {
-	read := readerFunc(func(_ context.Context, _ dataleaf.Request, emit func(dataleaf.Page) error) error {
-		if err := emit(dataleaf.Page{Rows: []map[string]any{{"id": 1}}}); err != nil {
+	read := readerFunc(func(_ context.Context, _ core.Request, emit func(core.Page) error) error {
+		if err := emit(core.Page{Rows: []map[string]any{{"id": 1}}}); err != nil {
 			return err
 		}
-		return dataleaf.ErrCheckpointExpired
+		return core.ErrCheckpointExpired
 	})
 	response := perform(t, read, "test-secret", "")
 	decoder := json.NewDecoder(response.Body)
@@ -85,7 +85,7 @@ func TestCheckpointExpiryAfterStreamingStarts(t *testing.T) {
 }
 
 func TestRejectsUnauthorizedAndInvalidRequestsBeforeReading(t *testing.T) {
-	read := readerFunc(func(_ context.Context, _ dataleaf.Request, _ func(dataleaf.Page) error) error {
+	read := readerFunc(func(_ context.Context, _ core.Request, _ func(core.Page) error) error {
 		t.Fatal("reader invoked for rejected request")
 		return nil
 	})
@@ -102,18 +102,18 @@ func TestErrorCodes(t *testing.T) {
 		err  error
 		code int
 	}{
-		{dataleaf.ErrProjection, http.StatusUnprocessableEntity},
-		{dataleaf.ErrCheckpointExpired, http.StatusConflict},
+		{core.ErrProjection, http.StatusUnprocessableEntity},
+		{core.ErrCheckpointExpired, http.StatusConflict},
 		{nil, http.StatusBadGateway},
 	} {
-		res := perform(t, readerFunc(func(context.Context, dataleaf.Request, func(dataleaf.Page) error) error { return test.err }), "test-secret", "")
+		res := perform(t, readerFunc(func(context.Context, core.Request, func(core.Page) error) error { return test.err }), "test-secret", "")
 		if res.Code != test.code {
 			t.Fatalf("expected %d for %v, got %d", test.code, test.err, res.Code)
 		}
 	}
 }
 
-func perform(t *testing.T, read dataleaf.Reader, token, additional string) *httptest.ResponseRecorder {
+func perform(t *testing.T, read core.Reader, token, additional string) *httptest.ResponseRecorder {
 	t.Helper()
 	body := `{"connector":"test","resource":"items","fields":["id"]`
 	if additional != "" {
@@ -122,12 +122,12 @@ func perform(t *testing.T, read dataleaf.Reader, token, additional string) *http
 	req := httptest.NewRequest(http.MethodPost, "/v1/read", strings.NewReader(body+"}"))
 	req.Header.Set("Authorization", "Bearer "+token)
 	response := httptest.NewRecorder()
-	Handler(Config{Tokens: []string{"old", "test-secret"}}, map[string]dataleaf.Reader{"test": read}).ServeHTTP(response, req)
+	Handler(Config{Tokens: []string{"old", "test-secret"}}, map[string]core.Reader{"test": read}).ServeHTTP(response, req)
 	return response
 }
 
 func TestAuthAcceptsAnyRotatedTokenAndRejectsEmpty(t *testing.T) {
-	ok := readerFunc(func(context.Context, dataleaf.Request, func(dataleaf.Page) error) error { return nil })
+	ok := readerFunc(func(context.Context, core.Request, func(core.Page) error) error { return nil })
 	for token, code := range map[string]int{"old": http.StatusBadGateway, "test-secret": http.StatusBadGateway, "": http.StatusUnauthorized, "nope": http.StatusUnauthorized} {
 		if res := perform(t, ok, token, ""); res.Code != code {
 			t.Fatalf("token %q: got %d want %d", token, res.Code, code)
@@ -144,7 +144,7 @@ func TestAuthAcceptsAnyRotatedTokenAndRejectsEmpty(t *testing.T) {
 }
 
 func TestBodySizeLimitAndUnknownConnector(t *testing.T) {
-	h := Handler(Config{Tokens: []string{"t"}}, map[string]dataleaf.Reader{})
+	h := Handler(Config{Tokens: []string{"t"}}, map[string]core.Reader{})
 	post := func(body string) int {
 		req := httptest.NewRequest(http.MethodPost, "/v1/read", strings.NewReader(body))
 		req.Header.Set("Authorization", "Bearer t")
@@ -165,7 +165,7 @@ func TestUpstreamStatusMapping(t *testing.T) {
 		{400, 422}, {401, 422}, {403, 422}, {404, 422}, {429, 503}, {500, 502},
 	} {
 		err := fmt.Errorf("wrapped: %w", &upstream.StatusError{Code: test.upstream})
-		res := perform(t, readerFunc(func(context.Context, dataleaf.Request, func(dataleaf.Page) error) error { return err }), "test-secret", "")
+		res := perform(t, readerFunc(func(context.Context, core.Request, func(core.Page) error) error { return err }), "test-secret", "")
 		if res.Code != test.want || strings.Contains(res.Body.String(), "wrapped") {
 			t.Fatalf("upstream %d: got %d %s", test.upstream, res.Code, res.Body)
 		}
@@ -174,7 +174,7 @@ func TestUpstreamStatusMapping(t *testing.T) {
 		err  error
 		code int
 	}{
-		{dataleaf.ErrInvalidRequest, 422}, {context.DeadlineExceeded, 504}, {errors.New("x"), 502},
+		{core.ErrInvalidRequest, 422}, {context.DeadlineExceeded, 504}, {errors.New("x"), 502},
 	} {
 		if status, _ := readError(test.err); status != test.code {
 			t.Fatalf("%v: %d", test.err, status)
@@ -184,12 +184,12 @@ func TestUpstreamStatusMapping(t *testing.T) {
 
 func TestSemaphoreReturns503WhenFull(t *testing.T) {
 	started, release := make(chan struct{}), make(chan struct{})
-	block := readerFunc(func(context.Context, dataleaf.Request, func(dataleaf.Page) error) error {
+	block := readerFunc(func(context.Context, core.Request, func(core.Page) error) error {
 		close(started)
 		<-release
 		return nil
 	})
-	h := Handler(Config{Tokens: []string{"t"}, MaxConcurrent: 1}, map[string]dataleaf.Reader{"test": block})
+	h := Handler(Config{Tokens: []string{"t"}, MaxConcurrent: 1}, map[string]core.Reader{"test": block})
 	call := func() *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodPost, "/v1/read", strings.NewReader(`{"connector":"test","resource":"r","fields":["id"]}`))
 		req.Header.Set("Authorization", "Bearer t")
@@ -205,4 +205,21 @@ func TestSemaphoreReturns503WhenFull(t *testing.T) {
 	}
 	close(release)
 	<-done
+}
+
+func TestNoAuthAcceptsRequestsWithoutAToken(t *testing.T) {
+	read := readerFunc(func(context.Context, core.Request, func(core.Page) error) error {
+		return nil
+	})
+	req := httptest.NewRequest(http.MethodPost, "/v1/read", strings.NewReader(`{"connector":"test","resource":"items","fields":["id"]}`))
+	res := httptest.NewRecorder()
+	Handler(Config{NoAuth: true}, map[string]core.Reader{"test": read}).ServeHTTP(res, req)
+	if res.Code == http.StatusUnauthorized {
+		t.Fatalf("no-auth mode must not demand a token, got %d", res.Code)
+	}
+	res = httptest.NewRecorder()
+	Handler(Config{}, map[string]core.Reader{"test": read}).ServeHTTP(res, httptest.NewRequest(http.MethodPost, "/v1/read", strings.NewReader("{}")))
+	if res.Code != http.StatusUnauthorized {
+		t.Fatalf("without NoAuth a missing token must be refused, got %d", res.Code)
+	}
 }

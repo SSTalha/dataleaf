@@ -1,0 +1,3 @@
+{
+  "recommended": ["customer", "vendor", "employee", "salesorder", "invoice", "purchaseorder"]
+}

@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise/testsource"
 	"github.com/SSTalha/dataleaf/connectors/workday"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 func TestJobFamiliesReadsActiveAndInactiveWithProjectedResult(t *testing.T) {
@@ -51,7 +51,7 @@ func TestJobFamiliesReadsActiveAndInactiveWithProjectedResult(t *testing.T) {
 			return 400, "{}"
 		}
 	})
-	req := dataleaf.Request{
+	req := core.Request{
 		Resource: "jobFamilies", Fields: []string{"id", "job.descriptor"},
 		Credentials: map[string]string{
 			"host": "wd1.workday.com", "tenant": "test", "client_id": "test-client",
@@ -60,7 +60,7 @@ func TestJobFamiliesReadsActiveAndInactiveWithProjectedResult(t *testing.T) {
 	}
 	var rows []map[string]any
 	var complete bool
-	err := workday.New(client).Read(context.Background(), req, func(page dataleaf.Page) error {
+	err := workday.New(client).Read(context.Background(), req, func(page core.Page) error {
 		if page.ProjectionAtSource || page.Checkpoint != nil || complete {
 			t.Fatal("unexpected Workday page flags")
 		}
@@ -82,8 +82,8 @@ func TestStrictProjectionRefusesWorkdayBeforeNetwork(t *testing.T) {
 		t.Fatal("strict projection reached Workday")
 		return 400, "{}"
 	})
-	req := dataleaf.Request{Resource: "workers", Fields: []string{"id"}, StrictProjection: true}
-	if err := workday.New(client).Read(context.Background(), req, nil); !errors.Is(err, dataleaf.ErrProjection) {
+	req := core.Request{Resource: "workers", Fields: []string{"id"}, StrictProjection: true}
+	if err := workday.New(client).Read(context.Background(), req, nil); !errors.Is(err, core.ErrProjection) {
 		t.Fatalf("expected projection error, got %v", err)
 	}
 }

@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 var (
@@ -74,7 +74,7 @@ func (t *tracker) archived(since time.Time) func(record) error {
 	}
 }
 
-func (r *reader) readIncremental(ctx context.Context, token string, request dataleaf.Request, s schema, output *crm.Batch) error {
+func (r *reader) readIncremental(ctx context.Context, token string, request core.Request, s schema, output *crm.Batch) error {
 	if err := crm.RequireKey(request, idField); err != nil {
 		return err
 	}

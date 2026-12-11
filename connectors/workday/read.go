@@ -9,8 +9,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -20,8 +20,8 @@ type collectionPage struct {
 }
 
 // readCollection pages through one query variant of a collection.
-func (r *reader) readCollection(ctx context.Context, target credentials, req dataleaf.Request, extra url.Values, emit func(dataleaf.Page) error) error {
-	endpoint := "https://" + target.host + "/ccx/api/staffing/v7/" + target.tenant + "/" + req.Resource
+func (r *reader) readCollection(ctx context.Context, target credentials, req core.Request, extra url.Values, emit func(core.Page) error) error {
+	endpoint := endpointURL(target, req.Resource)
 	query := url.Values{"limit": {strconv.Itoa(pageSize)}}
 	for name, values := range extra {
 		query[name] = values
@@ -59,7 +59,7 @@ func (p collectionPage) total() (int, bool) {
 }
 
 // emitPage validates the whole page before emitting any of its rows.
-func emitPage(data []map[string]any, req dataleaf.Request, emit func(dataleaf.Page) error) error {
+func emitPage(data []map[string]any, req core.Request, emit func(core.Page) error) error {
 	if data == nil || len(data) > pageSize || slices.ContainsFunc(data, func(row map[string]any) bool { return row == nil }) {
 		return errors.New("Workday returned an invalid record page")
 	}
@@ -68,7 +68,7 @@ func emitPage(data []map[string]any, req dataleaf.Request, emit func(dataleaf.Pa
 		for i, raw := range chunk {
 			rows[i] = enterprise.Project(raw, req.Fields, req.Options)
 		}
-		if err := emit(dataleaf.Page{Rows: rows}); err != nil {
+		if err := emit(core.Page{Rows: rows}); err != nil {
 			return err
 		}
 	}

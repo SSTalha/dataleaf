@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -42,7 +42,7 @@ var (
 
 type reader struct{ client *http.Client }
 
-func New(client *http.Client) dataleaf.Reader {
+func New(client *http.Client) core.Reader {
 	return &reader{client: upstream.Client(client)}
 }
 
@@ -103,17 +103,38 @@ func (s schema) convert(row map[string]any, fields []string) map[string]any {
 	return out
 }
 
-func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(dataleaf.Page) error) error {
+// readOptions maps the Sync.Mode name Describe reports ("watermark") to the tracking read, and reads
+// in full when no mode, key or checkpoint was given (a sample has no identifier to track by).
+func readOptions(request core.Request) map[string]string {
+	mode := request.Options["mode"]
+	switch {
+	case mode == core.SyncWatermark:
+		mode = "incremental"
+	case mode == "" && request.Key == "" && len(request.Checkpoint) == 0:
+		mode = "full"
+	default:
+		return request.Options
+	}
+	out := map[string]string{}
+	for k, v := range request.Options {
+		out[k] = v
+	}
+	out["mode"] = mode
+	return out
+}
+
+func (r *reader) Read(ctx context.Context, request core.Request, emit func(core.Page) error) error {
 	if err := crm.Validate(&request, namePattern, namePattern); err != nil {
 		return err
 	}
+	request.Options = readOptions(request)
 	mode, err := crm.Mode(request)
 	if err != nil {
 		return err
 	}
 	token := strings.TrimSpace(request.Credentials["access_token"])
 	if !crm.ValidToken(token) {
-		return fmt.Errorf("%w: a valid HubSpot private app token is required", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: a valid HubSpot private app token is required", core.ErrInvalidRequest)
 	}
 	s, err := r.schema(ctx, token, request.Resource)
 	if err != nil {
@@ -124,12 +145,12 @@ func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(d
 		return r.readFull(ctx, token, request, s, output)
 	}
 	if s.modified == "" {
-		return fmt.Errorf("%w: HubSpot object does not support incremental reads", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: HubSpot object does not support incremental reads", core.ErrInvalidRequest)
 	}
 	return r.readIncremental(ctx, token, request, s, output)
 }
 
-func (r *reader) readFull(ctx context.Context, token string, request dataleaf.Request, s schema, output *crm.Batch) error {
+func (r *reader) readFull(ctx context.Context, token string, request core.Request, s schema, output *crm.Batch) error {
 	err := r.list(ctx, token, request.Resource, request.Fields, false, func(row record) error {
 		return output.Add(s.convert(row.Properties, request.Fields))
 	})

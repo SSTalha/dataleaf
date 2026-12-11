@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -29,7 +29,7 @@ type reader struct {
 	schemas schemaCache
 }
 
-func New(client *http.Client) dataleaf.Reader {
+func New(client *http.Client) core.Reader {
 	return &reader{client: upstream.Client(client)}
 }
 
@@ -41,17 +41,31 @@ type plan struct {
 	hash        string
 }
 
-func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(dataleaf.Page) error) error {
+// readOptions maps the Sync.Mode name Describe reports ("watermark") to the tracking read.
+func readOptions(request core.Request) map[string]string {
+	if request.Options["mode"] != core.SyncWatermark {
+		return request.Options
+	}
+	out := map[string]string{}
+	for k, v := range request.Options {
+		out[k] = v
+	}
+	out["mode"] = "incremental"
+	return out
+}
+
+func (r *reader) Read(ctx context.Context, request core.Request, emit func(core.Page) error) error {
 	if err := crm.Validate(&request, namePattern, namePattern); err != nil {
 		return err
 	}
+	request.Options = readOptions(request)
 	mode, err := crm.Mode(request)
 	if err != nil {
 		return err
 	}
 	token := strings.TrimSpace(request.Credentials["api_key"])
 	if !crm.ValidToken(token) {
-		return fmt.Errorf("%w: a valid Linear API key is required", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: a valid Linear API key is required", core.ErrInvalidRequest)
 	}
 	spec, err := r.describe(ctx, token, request.Resource)
 	if err != nil {

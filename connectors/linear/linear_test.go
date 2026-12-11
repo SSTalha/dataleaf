@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm/crmtest"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -51,13 +51,13 @@ func serve(t *testing.T, query, node string, data func(call) (int, string)) *htt
 	})}
 }
 
-func request(fields ...string) dataleaf.Request {
-	return dataleaf.Request{Resource: "issues", Fields: fields, BatchSize: 10, Credentials: map[string]string{"api_key": "linear-token"}}
+func request(fields ...string) core.Request {
+	return core.Request{Resource: "issues", Fields: fields, BatchSize: 10, Credentials: map[string]string{"api_key": "linear-token"}}
 }
 
-func run(t *testing.T, client *http.Client, req dataleaf.Request) ([]dataleaf.Page, error) {
-	var pages []dataleaf.Page
-	err := New(client).Read(t.Context(), req, func(p dataleaf.Page) error { pages = append(pages, p); return nil })
+func run(t *testing.T, client *http.Client, req core.Request) ([]core.Page, error) {
+	var pages []core.Page
+	err := New(client).Read(t.Context(), req, func(p core.Page) error { pages = append(pages, p); return nil })
 	return pages, err
 }
 
@@ -117,7 +117,7 @@ func TestFailurePaths(t *testing.T) {
 	for _, tick := range []struct {
 		name         string
 		query, node  string
-		mutate       func(*dataleaf.Request)
+		mutate       func(*core.Request)
 		answer       string
 		status       int
 		wantInvalid  bool
@@ -125,12 +125,12 @@ func TestFailurePaths(t *testing.T) {
 		wantStatus   int
 		wantContains string
 	}{
-		{name: "unknown field", mutate: func(r *dataleaf.Request) { r.Fields = []string{"nope"} }, wantInvalid: true},
-		{name: "incremental unsupported", query: plainSchema, node: plainNode, mutate: func(r *dataleaf.Request) { r.Options = map[string]string{"mode": "incremental"} }, wantInvalid: true},
-		{name: "checkpoint without filter", query: plainSchema, node: plainNode, mutate: func(r *dataleaf.Request) { r.Checkpoint = map[string]any{"format": format} }, wantInvalid: true},
-		{name: "bad checkpoint format", mutate: func(r *dataleaf.Request) { r.Checkpoint = map[string]any{"format": "other"} }, wantInvalid: true},
-		{name: "bad checkpoint time", mutate: func(r *dataleaf.Request) { r.Checkpoint = map[string]any{"format": format, "since": "yesterday"} }, wantInvalid: true},
-		{name: "hash mismatch", mutate: func(r *dataleaf.Request) {
+		{name: "unknown field", mutate: func(r *core.Request) { r.Fields = []string{"nope"} }, wantInvalid: true},
+		{name: "incremental unsupported", query: plainSchema, node: plainNode, mutate: func(r *core.Request) { r.Options = map[string]string{"mode": "incremental"} }, wantInvalid: true},
+		{name: "checkpoint without filter", query: plainSchema, node: plainNode, mutate: func(r *core.Request) { r.Checkpoint = map[string]any{"format": format} }, wantInvalid: true},
+		{name: "bad checkpoint format", mutate: func(r *core.Request) { r.Checkpoint = map[string]any{"format": "other"} }, wantInvalid: true},
+		{name: "bad checkpoint time", mutate: func(r *core.Request) { r.Checkpoint = map[string]any{"format": format, "since": "yesterday"} }, wantInvalid: true},
+		{name: "hash mismatch", mutate: func(r *core.Request) {
 			r.Checkpoint = map[string]any{"format": format, "fields": "stale", "since": crm.Stamp(time.Now())}
 		}, wantExpired: true},
 		{name: "repeated cursor", answer: loop, wantContains: "repeated"},
@@ -166,8 +166,8 @@ func TestFailurePaths(t *testing.T) {
 			switch {
 			case err == nil:
 				t.Fatal("expected an error")
-			case tick.wantInvalid && !errors.Is(err, dataleaf.ErrInvalidRequest),
-				tick.wantExpired && !errors.Is(err, dataleaf.ErrCheckpointExpired),
+			case tick.wantInvalid && !errors.Is(err, core.ErrInvalidRequest),
+				tick.wantExpired && !errors.Is(err, core.ErrCheckpointExpired),
 				tick.wantStatus != 0 && (!errors.As(err, &status) || status.Code != tick.wantStatus),
 				tick.wantContains != "" && !strings.Contains(err.Error(), tick.wantContains):
 				t.Fatalf("got %v", err)
@@ -196,7 +196,7 @@ func TestSchemaIsCachedPerToken(t *testing.T) {
 	for _, key := range []string{"a", "a", "b"} {
 		req := request("estimate")
 		req.Credentials["api_key"] = key
-		if err := reader.Read(t.Context(), req, func(dataleaf.Page) error { return nil }); err != nil {
+		if err := reader.Read(t.Context(), req, func(core.Page) error { return nil }); err != nil {
 			t.Fatal(err)
 		}
 	}

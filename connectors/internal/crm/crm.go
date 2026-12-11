@@ -13,22 +13,22 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 const Overlap = 5 * time.Minute
 
-func Validate(r *dataleaf.Request, resource, field *regexp.Regexp) error {
+func Validate(r *core.Request, resource, field *regexp.Regexp) error {
 	if err := r.Validate(); err != nil {
 		return err
 	}
 	if !resource.MatchString(r.Resource) {
-		return fmt.Errorf("%w: invalid source object", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: invalid source object", core.ErrInvalidRequest)
 	}
 	for _, name := range r.Fields {
 		if !field.MatchString(name) {
-			return fmt.Errorf("%w: invalid source field", dataleaf.ErrInvalidRequest)
+			return fmt.Errorf("%w: invalid source field", core.ErrInvalidRequest)
 		}
 	}
 	return nil
@@ -36,24 +36,24 @@ func Validate(r *dataleaf.Request, resource, field *regexp.Regexp) error {
 
 // Mode returns the read mode: "" and "incremental" resume from a checkpoint,
 // "full" always reads everything and refuses a checkpoint.
-func Mode(r dataleaf.Request) (string, error) {
+func Mode(r core.Request) (string, error) {
 	switch mode := r.Options["mode"]; {
 	case mode == "" || mode == "incremental":
 		return mode, nil
 	case mode == "full" && len(r.Checkpoint) == 0:
 		return mode, nil
 	case mode == "full":
-		return "", fmt.Errorf("%w: a full read cannot resume from a checkpoint", dataleaf.ErrInvalidRequest)
+		return "", fmt.Errorf("%w: a full read cannot resume from a checkpoint", core.ErrInvalidRequest)
 	default:
-		return "", fmt.Errorf("%w: unknown read mode", dataleaf.ErrInvalidRequest)
+		return "", fmt.Errorf("%w: unknown read mode", core.ErrInvalidRequest)
 	}
 }
 
 // RequireKey makes change tracking possible: rows must carry the source id,
 // otherwise deleted keys cannot be matched to them.
-func RequireKey(r dataleaf.Request, id string) error {
+func RequireKey(r core.Request, id string) error {
 	if r.Key != id || !slices.Contains(r.Fields, id) {
-		return fmt.Errorf("%w: incremental reads need key %q and that field selected", dataleaf.ErrInvalidRequest, id)
+		return fmt.Errorf("%w: incremental reads need key %q and that field selected", core.ErrInvalidRequest, id)
 	}
 	return nil
 }
@@ -80,7 +80,7 @@ func JSON(ctx context.Context, client *http.Client, method, target string, heade
 	return upstream.Retry(ctx, 4, 10, func() error {
 		request, err := http.NewRequestWithContext(ctx, method, target, bytes.NewReader(body))
 		if err != nil {
-			return fmt.Errorf("%w: invalid source request", dataleaf.ErrInvalidRequest)
+			return fmt.Errorf("%w: invalid source request", core.ErrInvalidRequest)
 		}
 		request.Header = header.Clone()
 		request.Header.Set("Accept", "application/json")
@@ -130,18 +130,18 @@ func Watermark(checkpoint map[string]any, format string, fields []string, starte
 		return time.Time{}, hash, nil
 	}
 	if checkpoint["format"] != format {
-		return time.Time{}, "", fmt.Errorf("%w: unsupported source checkpoint format", dataleaf.ErrInvalidRequest)
+		return time.Time{}, "", fmt.Errorf("%w: unsupported source checkpoint format", core.ErrInvalidRequest)
 	}
 	if saved, ok := checkpoint["fields"]; ok && saved != hash {
-		return time.Time{}, "", dataleaf.ErrCheckpointExpired
+		return time.Time{}, "", core.ErrCheckpointExpired
 	}
 	raw, _ := checkpoint["since"].(string)
 	since, err := time.Parse("2006-01-02T15:04:05.999999999Z", raw)
 	if err != nil || !strings.Contains(raw, ".") {
-		return time.Time{}, "", fmt.Errorf("%w: invalid source checkpoint timestamp", dataleaf.ErrInvalidRequest)
+		return time.Time{}, "", fmt.Errorf("%w: invalid source checkpoint timestamp", core.ErrInvalidRequest)
 	}
 	if retention > 0 && started.Sub(since) > retention {
-		return time.Time{}, "", dataleaf.ErrCheckpointExpired
+		return time.Time{}, "", core.ErrCheckpointExpired
 	}
 	return since, hash, nil
 }
@@ -165,12 +165,12 @@ func Project(row map[string]any, fields []string) map[string]any {
 
 type Batch struct {
 	size    int
-	emit    func(dataleaf.Page) error
+	emit    func(core.Page) error
 	rows    []map[string]any
 	deleted []any
 }
 
-func NewBatch(size int, emit func(dataleaf.Page) error) *Batch {
+func NewBatch(size int, emit func(core.Page) error) *Batch {
 	return &Batch{size: size, emit: emit, rows: make([]map[string]any, 0, size)}
 }
 
@@ -188,7 +188,7 @@ func (b *Batch) flushIfFull() error {
 	if len(b.rows)+len(b.deleted) < b.size {
 		return nil
 	}
-	if err := b.emit(dataleaf.Page{Rows: b.rows, DeletedKeys: b.deleted, ProjectionAtSource: true}); err != nil {
+	if err := b.emit(core.Page{Rows: b.rows, DeletedKeys: b.deleted, ProjectionAtSource: true}); err != nil {
 		return err
 	}
 	b.rows = make([]map[string]any, 0, b.size)
@@ -197,7 +197,7 @@ func (b *Batch) flushIfFull() error {
 }
 
 func (b *Batch) Complete(checkpoint map[string]any) error {
-	return b.emit(dataleaf.Page{
+	return b.emit(core.Page{
 		Rows: b.rows, DeletedKeys: b.deleted, Checkpoint: checkpoint, Complete: true, ProjectionAtSource: true,
 	})
 }

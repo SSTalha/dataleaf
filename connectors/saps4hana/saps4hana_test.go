@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise/testsource"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 const service = "/sap/opu/odata/sap/API_BUSINESS_PARTNER"
@@ -67,11 +67,11 @@ func TestFetchUsesMetadataProjectionAndRebasesNativeLinks(t *testing.T) {
 		}
 		return 200, body
 	})
-	var pages []dataleaf.Page
-	err := New(client).Read(t.Context(), dataleaf.Request{
+	var pages []core.Page
+	err := New(client).Read(t.Context(), core.Request{
 		Credentials: map[string]string{"host": "https://example.s4hana.cloud.sap/ui", "username": "u", "password": "mock"},
 		Resource:    service + "/Partners", Fields: []string{"RecordKey", "CreationDate", "LastChangeDateTime", "Balance", "Counter"}, BatchSize: 1,
-	}, func(page dataleaf.Page) error {
+	}, func(page core.Page) error {
 		pages = append(pages, page)
 		return nil
 	})
@@ -191,16 +191,16 @@ func (s *sap) client() *http.Client {
 	})
 }
 
-func (s *sap) read(r dataleaf.Reader, fields ...string) ([]dataleaf.Page, error) {
-	var pages []dataleaf.Page
-	err := r.Read(context.Background(), dataleaf.Request{
+func (s *sap) read(r core.Reader, fields ...string) ([]core.Page, error) {
+	var pages []core.Page
+	err := r.Read(context.Background(), core.Request{
 		Credentials: map[string]string{"host": "example.s4hana.cloud.sap", "username": "u", "password": "p"},
 		Resource:    service + "/Partners", Fields: fields,
-	}, func(p dataleaf.Page) error { pages = append(pages, p); return nil })
+	}, func(p core.Page) error { pages = append(pages, p); return nil })
 	return pages, err
 }
 
-func rowCount(pages []dataleaf.Page) (n int) {
+func rowCount(pages []core.Page) (n int) {
 	for _, p := range pages {
 		n += len(p.Rows)
 	}
@@ -303,11 +303,11 @@ func TestBadHostNeverReachesNetwork(t *testing.T) {
 		t.Fatal("request reached the network")
 		return 500, ""
 	})
-	err := New(client).Read(context.Background(), dataleaf.Request{
+	err := New(client).Read(context.Background(), core.Request{
 		Credentials: map[string]string{"host": "evil.example.com", "username": "u", "password": "p"},
 		Resource:    service + "/Partners", Fields: []string{"BusinessPartner"},
 	}, nil)
-	if !errors.Is(err, dataleaf.ErrInvalidRequest) {
+	if !errors.Is(err, core.ErrInvalidRequest) {
 		t.Fatal(err)
 	}
 }

@@ -24,19 +24,24 @@ const (
 
 func main() {
 	tokens := service.ParseTokens(os.Getenv("DATALEAF_TOKEN"))
-	if len(tokens) == 0 {
-		log.Fatal("set DATALEAF_TOKEN (comma-separated to rotate) before starting the service")
-	}
 	addr := os.Getenv("DATALEAF_ADDR")
 	if addr == "" {
 		addr = defaultAddr
+	}
+	noAuth := len(tokens) == 0
+	if noAuth {
+		if !loopback(addr) {
+			log.Fatal("set DATALEAF_TOKEN (comma-separated to rotate): running without one is only allowed on a loopback address")
+		}
+		log.Print("DATALEAF_TOKEN is not set: accepting requests without authentication on a loopback address")
 	}
 	baseCtx, cancelReads := context.WithCancel(context.Background())
 	defer cancelReads()
 	handler := service.Handler(service.Config{
 		Tokens:        tokens,
+		NoAuth:        noAuth,
 		MaxConcurrent: envInt("DATALEAF_MAX_CONCURRENT", service.DefaultMaxConcurrent),
-		Logger:        slog.New(slog.NewJSONHandler(os.Stderr, nil)),
+		Logger:        slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: logLevel()})),
 	}, connectors.Registry(os.Getenv("DATALEAF_ENABLE_SAP_S4HANA") == "true"))
 	server := &http.Server{
 		Addr:              addr,
@@ -76,4 +81,26 @@ func envInt(name string, fallback int) int {
 		return n
 	}
 	return fallback
+}
+
+// loopback reports whether addr only accepts connections from this machine.
+func loopback(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+// logLevel is Info, or Debug when DATALEAF_LOG_LEVEL=debug. Debug logs the underlying source error that clients
+// never see, and may name hosts or users, so keep it for troubleshooting.
+func logLevel() slog.Level {
+	if os.Getenv("DATALEAF_LOG_LEVEL") == "debug" {
+		return slog.LevelDebug
+	}
+	return slog.LevelInfo
 }

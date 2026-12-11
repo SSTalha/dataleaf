@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 // postgresSSLModes are the standard libpq values. The default is verify-full;
@@ -21,7 +21,7 @@ const defaultSSLMode = "verify-full"
 func (r reader) selectStatement(resource string, fields []string) (string, error) {
 	index := strings.LastIndexByte(resource, '.')
 	if index <= 0 || index == len(resource)-1 || strings.ContainsRune(resource, 0) {
-		return "", fmt.Errorf("%w: database resource must be schema.table", dataleaf.ErrInvalidRequest)
+		return "", fmt.Errorf("%w: database resource must be schema.table", core.ErrInvalidRequest)
 	}
 	columns := make([]string, len(fields))
 	for i, field := range fields {
@@ -41,7 +41,7 @@ func (r reader) connectionURL(credentials map[string]string) (driver, uri string
 	host, port := credentials["server"], credentials["port"]
 	database, username, password := credentials["database"], credentials["username"], credentials["password"]
 	if host == "" || database == "" || username == "" || (!r.postgres && password == "") {
-		return "", "", fmt.Errorf("%w: enter the database connection settings", dataleaf.ErrInvalidRequest)
+		return "", "", fmt.Errorf("%w: enter the database connection settings", core.ErrInvalidRequest)
 	}
 	var instance string
 	if r.postgres {
@@ -79,7 +79,7 @@ func parseSQLServerHost(server, port string) (host, outPort, instance string, er
 	}
 	host, instance, _ = strings.Cut(host, "\\")
 	if hasPort && port == "" {
-		return "", "", "", fmt.Errorf("%w: invalid database port", dataleaf.ErrInvalidRequest)
+		return "", "", "", fmt.Errorf("%w: invalid database port", core.ErrInvalidRequest)
 	}
 	host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
 	return host, port, instance, nil
@@ -87,11 +87,11 @@ func parseSQLServerHost(server, port string) (host, outPort, instance string, er
 
 func validateHostPort(host, port string) error {
 	if host == "" || (net.ParseIP(host) == nil && strings.ContainsAny(host, "/\\,:%?#@[] \t\r\n")) {
-		return fmt.Errorf("%w: invalid database server", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: invalid database server", core.ErrInvalidRequest)
 	}
 	if port != "" {
 		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
-			return fmt.Errorf("%w: invalid database port", dataleaf.ErrInvalidRequest)
+			return fmt.Errorf("%w: invalid database port", core.ErrInvalidRequest)
 		}
 	}
 	return nil
@@ -102,7 +102,7 @@ func postgresURL(host, port, database, username, password, sslmode string) (stri
 		sslmode = defaultSSLMode
 	}
 	if !postgresSSLModes[sslmode] {
-		return "", "", fmt.Errorf("%w: invalid sslmode", dataleaf.ErrInvalidRequest)
+		return "", "", fmt.Errorf("%w: invalid sslmode", core.ErrInvalidRequest)
 	}
 	if port == "" {
 		port = "5432"

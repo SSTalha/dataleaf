@@ -8,9 +8,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/fieldglass"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise/testsource"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -22,19 +22,19 @@ func TestDownloadKeepsRequestedFields(t *testing.T) {
 		}
 		return 200, `{"data":[{"Worker ID":"abc","Bill Rate":42.50,"Person ID":"hidden"},{"Worker ID":"def"}]}`
 	})
-	request := dataleaf.Request{
+	request := core.Request{
 		Resource: "active_workers", Fields: []string{"worker_id", "bill_rate"}, BatchSize: 1,
 		Credentials: map[string]string{"api_key": "test-key"},
 	}
-	var pages []dataleaf.Page
-	err := fieldglass.New(client).Read(context.Background(), request, func(page dataleaf.Page) error {
+	var pages []core.Page
+	err := fieldglass.New(client).Read(context.Background(), request, func(page core.Page) error {
 		pages = append(pages, page)
 		return nil
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []dataleaf.Page{
+	want := []core.Page{
 		{Rows: []map[string]any{{"worker_id": "abc", "bill_rate": json.Number("42.50")}}},
 		{Rows: []map[string]any{{"worker_id": "def", "bill_rate": nil}}},
 		{Complete: true},
@@ -49,20 +49,20 @@ func TestStrictProjectionRefusesFieldglassBeforeDownload(t *testing.T) {
 		t.Fatal("strict projection downloaded the entire file")
 		return 400, "{}"
 	})
-	req := dataleaf.Request{Resource: "active_workers", Fields: []string{"worker_id"}, StrictProjection: true}
-	if err := fieldglass.New(client).Read(context.Background(), req, nil); !errors.Is(err, dataleaf.ErrProjection) {
+	req := core.Request{Resource: "active_workers", Fields: []string{"worker_id"}, StrictProjection: true}
+	if err := fieldglass.New(client).Read(context.Background(), req, nil); !errors.Is(err, core.ErrProjection) {
 		t.Fatalf("expected projection error, got %v", err)
 	}
 }
 
-func read(status int, body string, mutate func(*dataleaf.Request)) ([]dataleaf.Page, error) {
+func read(status int, body string, mutate func(*core.Request)) ([]core.Page, error) {
 	client := testsource.Client(func(*http.Request) (int, string) { return status, body })
-	req := dataleaf.Request{Resource: "active_workers", Fields: []string{"worker_id"}, Credentials: map[string]string{"api_key": "k"}}
+	req := core.Request{Resource: "active_workers", Fields: []string{"worker_id"}, Credentials: map[string]string{"api_key": "k"}}
 	if mutate != nil {
 		mutate(&req)
 	}
-	var pages []dataleaf.Page
-	err := fieldglass.New(client).Read(context.Background(), req, func(p dataleaf.Page) error {
+	var pages []core.Page
+	err := fieldglass.New(client).Read(context.Background(), req, func(p core.Page) error {
 		pages = append(pages, p)
 		return nil
 	})
@@ -70,16 +70,16 @@ func read(status int, body string, mutate func(*dataleaf.Request)) ([]dataleaf.P
 }
 
 func TestRejectedRequestsNeverDownload(t *testing.T) {
-	cases := map[string]func(*dataleaf.Request){
-		"unsupported field": func(r *dataleaf.Request) { r.Fields = []string{"nope"} },
-		"checkpoint":        func(r *dataleaf.Request) { r.Checkpoint = map[string]any{"a": 1} },
-		"incremental":       func(r *dataleaf.Request) { r.Options = map[string]string{"mode": "incremental"} },
-		"blank key":         func(r *dataleaf.Request) { r.Credentials["api_key"] = " " },
-		"resource":          func(r *dataleaf.Request) { r.Resource = "other" },
+	cases := map[string]func(*core.Request){
+		"unsupported field": func(r *core.Request) { r.Fields = []string{"nope"} },
+		"checkpoint":        func(r *core.Request) { r.Checkpoint = map[string]any{"a": 1} },
+		"incremental":       func(r *core.Request) { r.Options = map[string]string{"mode": "incremental"} },
+		"blank key":         func(r *core.Request) { r.Credentials["api_key"] = " " },
+		"resource":          func(r *core.Request) { r.Resource = "other" },
 	}
 	for name, mutate := range cases {
 		pages, err := read(500, "", mutate)
-		if !errors.Is(err, dataleaf.ErrInvalidRequest) || pages != nil {
+		if !errors.Is(err, core.ErrInvalidRequest) || pages != nil {
 			t.Errorf("%s: %v %v", name, pages, err)
 		}
 	}
@@ -87,7 +87,7 @@ func TestRejectedRequestsNeverDownload(t *testing.T) {
 
 func TestEmptyDownloadSendsOnlyCompletePage(t *testing.T) {
 	pages, err := read(200, `{"meta":{"x":[1]},"data":[]}`, nil)
-	if err != nil || !reflect.DeepEqual(pages, []dataleaf.Page{{Complete: true}}) {
+	if err != nil || !reflect.DeepEqual(pages, []core.Page{{Complete: true}}) {
 		t.Fatalf("%+v %v", pages, err)
 	}
 }
@@ -111,9 +111,9 @@ func TestTransientStatusIsRetried(t *testing.T) {
 			}
 			return 200, `{"data":[{"Worker ID":"a"}]}`
 		})
-		req := dataleaf.Request{Resource: "active_workers", Fields: []string{"worker_id"}, Credentials: map[string]string{"api_key": "k"}}
+		req := core.Request{Resource: "active_workers", Fields: []string{"worker_id"}, Credentials: map[string]string{"api_key": "k"}}
 		var rows int
-		err := fieldglass.New(client).Read(context.Background(), req, func(p dataleaf.Page) error { rows += len(p.Rows); return nil })
+		err := fieldglass.New(client).Read(context.Background(), req, func(p core.Page) error { rows += len(p.Rows); return nil })
 		if err != nil || calls != 2 || rows != 1 {
 			t.Errorf("%d: calls %d rows %d err %v", code, calls, rows, err)
 		}

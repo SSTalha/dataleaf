@@ -6,19 +6,19 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 func readError(err error) (int, string) {
 	var status *upstream.StatusError
 	switch {
-	case errors.Is(err, dataleaf.ErrInvalidRequest):
+	case errors.Is(err, core.ErrInvalidRequest):
 		return http.StatusUnprocessableEntity, "invalid source settings, resource, or fields"
-	case errors.Is(err, dataleaf.ErrProjection):
-		return http.StatusUnprocessableEntity, dataleaf.ErrProjection.Error()
-	case errors.Is(err, dataleaf.ErrCheckpointExpired):
-		return http.StatusConflict, dataleaf.ErrCheckpointExpired.Error()
+	case errors.Is(err, core.ErrProjection):
+		return http.StatusUnprocessableEntity, core.ErrProjection.Error()
+	case errors.Is(err, core.ErrCheckpointExpired):
+		return http.StatusConflict, core.ErrCheckpointExpired.Error()
 	case errors.As(err, &status):
 		return sourceStatus(status.Code)
 	case errors.Is(err, context.DeadlineExceeded):

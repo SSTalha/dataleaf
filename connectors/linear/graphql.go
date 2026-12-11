@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -35,7 +35,7 @@ func classify(problems []graphqlError) error {
 		case "RATELIMITED":
 			return &upstream.StatusError{Code: http.StatusTooManyRequests}
 		case "GRAPHQL_VALIDATION_FAILED", "BAD_USER_INPUT", "INVALID_INPUT":
-			return fmt.Errorf("%w: linear rejected the query", dataleaf.ErrInvalidRequest)
+			return fmt.Errorf("%w: linear rejected the query", core.ErrInvalidRequest)
 		}
 	}
 	return nil

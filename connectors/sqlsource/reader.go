@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 // allowPrivateEnv controls whether database hosts may resolve to loopback,
@@ -21,12 +21,12 @@ type reader struct {
 }
 
 // Postgres returns a PostgreSQL source reader.
-func Postgres() dataleaf.Reader {
+func Postgres() core.Reader {
 	return reader{postgres: true, allowPrivate: allowPrivateFromEnv()}
 }
 
 // SQLServer returns an Azure SQL and SQL Server source reader.
-func SQLServer() dataleaf.Reader {
+func SQLServer() core.Reader {
 	return reader{allowPrivate: allowPrivateFromEnv()}
 }
 
@@ -36,12 +36,12 @@ func allowPrivateFromEnv() bool {
 	return os.Getenv(allowPrivateEnv) != "false"
 }
 
-func (r reader) Read(ctx context.Context, req dataleaf.Request, emit func(dataleaf.Page) error) error {
+func (r reader) Read(ctx context.Context, req core.Request, emit func(core.Page) error) error {
 	if err := req.Validate(); err != nil {
 		return err
 	}
 	if len(req.Checkpoint) != 0 || (req.Options["mode"] != "" && req.Options["mode"] != "full") {
-		return fmt.Errorf("%w: this database reader runs a full read", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: this database reader runs a full read", core.ErrInvalidRequest)
 	}
 	statement, err := r.selectStatement(req.Resource, req.Fields)
 	if err != nil {
@@ -85,9 +85,9 @@ func (r reader) open(credentials map[string]string) (*sql.DB, error) {
 
 // query runs the statement; for PostgreSQL inside a read-only transaction with
 // server-side timeouts. done releases the transaction.
-func (r reader) query(ctx context.Context, connection *sql.Conn, statement string) (*sql.Rows, func(), error) {
+func (r reader) query(ctx context.Context, connection *sql.Conn, statement string, args ...any) (*sql.Rows, func(), error) {
 	if !r.postgres {
-		rows, err := connection.QueryContext(ctx, statement)
+		rows, err := connection.QueryContext(ctx, statement, args...)
 		if err != nil {
 			return nil, nil, safeError(ctx, "could not read the selected database fields")
 		}
@@ -103,7 +103,7 @@ func (r reader) query(ctx context.Context, connection *sql.Conn, statement strin
 			return nil, nil, safeError(ctx, "could not configure PostgreSQL session timeouts")
 		}
 	}
-	rows, err := transaction.QueryContext(ctx, statement)
+	rows, err := transaction.QueryContext(ctx, statement, args...)
 	if err != nil {
 		_ = transaction.Rollback()
 		return nil, nil, safeError(ctx, "could not read the selected database fields")

@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm/crmtest"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -59,9 +59,9 @@ func TestBaselineAndIncrementalArchive(t *testing.T) {
 		}
 	})}
 	reader := New(client)
-	req := dataleaf.Request{Resource: "contacts", Fields: []string{"hs_object_id", "amount", "active"}, Key: "hs_object_id", StrictProjection: true, Credentials: map[string]string{"access_token": " private "}}
-	var final dataleaf.Page
-	collect := func(page dataleaf.Page) error { final = page; return nil }
+	req := core.Request{Resource: "contacts", Fields: []string{"hs_object_id", "amount", "active"}, Key: "hs_object_id", StrictProjection: true, Credentials: map[string]string{"access_token": " private "}}
+	var final core.Page
+	collect := func(page core.Page) error { final = page; return nil }
 	if err := reader.Read(context.Background(), req, collect); err != nil {
 		t.Fatal(err)
 	}
@@ -83,16 +83,16 @@ func TestBaselineAndIncrementalArchive(t *testing.T) {
 	}
 }
 
-func request(mutate func(*dataleaf.Request)) dataleaf.Request {
-	r := dataleaf.Request{Resource: "contacts", Fields: []string{"hs_object_id"}, Key: "hs_object_id", BatchSize: 10,
+func request(mutate func(*core.Request)) core.Request {
+	r := core.Request{Resource: "contacts", Fields: []string{"hs_object_id"}, Key: "hs_object_id", BatchSize: 10,
 		Credentials: map[string]string{"access_token": "private"}}
 	mutate(&r)
 	return r
 }
 
-func read(client *http.Client, req dataleaf.Request) ([]dataleaf.Page, error) {
-	var pages []dataleaf.Page
-	err := New(&http.Client{Transport: client.Transport}).Read(context.Background(), req, func(p dataleaf.Page) error { pages = append(pages, p); return nil })
+func read(client *http.Client, req core.Request) ([]core.Page, error) {
+	var pages []core.Page
+	err := New(&http.Client{Transport: client.Transport}).Read(context.Background(), req, func(p core.Page) error { pages = append(pages, p); return nil })
 	return pages, err
 }
 
@@ -109,12 +109,12 @@ func TestRetriesAndAuthErrors(t *testing.T) {
 		}
 		return 200, `{"results":[{"properties":{"hs_object_id":"1"}}]}`
 	})}
-	pages, err := read(client, request(func(r *dataleaf.Request) { r.Options = map[string]string{"mode": "full"} }))
+	pages, err := read(client, request(func(r *core.Request) { r.Options = map[string]string{"mode": "full"} }))
 	if err != nil || calls != 2 || len(pages) != 1 || len(pages[0].Rows) != 1 {
 		t.Fatalf("err=%v calls=%d pages=%v", err, calls, pages)
 	}
 	unauthorized := &http.Client{Transport: crmtest.Transport(func(*http.Request) (int, string) { return 401, `{}` })}
-	_, err = read(unauthorized, request(func(*dataleaf.Request) {}))
+	_, err = read(unauthorized, request(func(*core.Request) {}))
 	var status *upstream.StatusError
 	if !errors.As(err, &status) || status.Code != 401 {
 		t.Fatalf("got %v", err)
@@ -145,7 +145,7 @@ func TestPaginationAfter(t *testing.T) {
 				n++
 				return 200, body
 			})}
-			_, err := read(client, request(func(r *dataleaf.Request) { r.Options = map[string]string{"mode": "full"} }))
+			_, err := read(client, request(func(r *core.Request) { r.Options = map[string]string{"mode": "full"} }))
 			if (err == nil) != c.ok {
 				t.Fatalf("err=%v", err)
 			}
@@ -157,16 +157,16 @@ func TestBadInputAndExpiry(t *testing.T) {
 	client := &http.Client{Transport: crmtest.Transport(func(r *http.Request) (int, string) { return 200, withModified })}
 	old := map[string]any{"format": format, "since": crm.Stamp(time.Now().Add(-100 * 24 * time.Hour))}
 	cases := map[string]struct {
-		mutate func(*dataleaf.Request)
+		mutate func(*core.Request)
 		want   error
 	}{
-		"bad mode":  {func(r *dataleaf.Request) { r.Options = map[string]string{"mode": "x"} }, dataleaf.ErrInvalidRequest},
-		"wrong key": {func(r *dataleaf.Request) { r.Options = map[string]string{"mode": "incremental"}; r.Key = "name" }, dataleaf.ErrInvalidRequest},
-		"id missing": {func(r *dataleaf.Request) {
+		"bad mode":  {func(r *core.Request) { r.Options = map[string]string{"mode": "x"} }, core.ErrInvalidRequest},
+		"wrong key": {func(r *core.Request) { r.Options = map[string]string{"mode": "incremental"}; r.Key = "name" }, core.ErrInvalidRequest},
+		"id missing": {func(r *core.Request) {
 			r.Options = map[string]string{"mode": "incremental"}
 			r.Fields = []string{"name"}
-		}, dataleaf.ErrInvalidRequest},
-		"expired": {func(r *dataleaf.Request) { r.Checkpoint = old }, dataleaf.ErrCheckpointExpired},
+		}, core.ErrInvalidRequest},
+		"expired": {func(r *core.Request) { r.Checkpoint = old }, core.ErrCheckpointExpired},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -179,8 +179,8 @@ func TestBadInputAndExpiry(t *testing.T) {
 
 func TestIncrementalNeedsModifiedProperty(t *testing.T) {
 	client := &http.Client{Transport: crmtest.Transport(func(*http.Request) (int, string) { return 200, `{"results":[{"name":"name","type":"string"}]}` })}
-	_, err := read(client, request(func(r *dataleaf.Request) { r.Options = map[string]string{"mode": "incremental"} }))
-	if !errors.Is(err, dataleaf.ErrInvalidRequest) {
+	_, err := read(client, request(func(r *core.Request) { r.Options = map[string]string{"mode": "incremental"} }))
+	if !errors.Is(err, core.ErrInvalidRequest) {
 		t.Fatalf("got %v", err)
 	}
 }

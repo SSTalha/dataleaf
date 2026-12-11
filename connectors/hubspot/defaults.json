@@ -1,0 +1,65 @@
+{
+  "recommended": ["hubspot_contact", "hubspot_company", "hubspot_deal", "hubspot_ticket"],
+  "objects": {
+    "hubspot_contact": {
+      "api": "contacts",
+      "fields": [
+        "hs_object_id",
+        "firstname",
+        "lastname",
+        "email",
+        "phone",
+        "jobtitle",
+        "lifecyclestage",
+        "hubspot_owner_id",
+        "associatedcompanyid",
+        "createdate",
+        "lastmodifieddate"
+      ]
+    },
+    "hubspot_company": {
+      "api": "companies",
+      "fields": [
+        "hs_object_id",
+        "name",
+        "domain",
+        "industry",
+        "city",
+        "country",
+        "numberofemployees",
+        "annualrevenue",
+        "hubspot_owner_id",
+        "createdate",
+        "hs_lastmodifieddate"
+      ]
+    },
+    "hubspot_deal": {
+      "api": "deals",
+      "fields": [
+        "hs_object_id",
+        "dealname",
+        "dealstage",
+        "pipeline",
+        "amount",
+        "closedate",
+        "hubspot_owner_id",
+        "createdate",
+        "hs_lastmodifieddate"
+      ]
+    },
+    "hubspot_ticket": {
+      "api": "tickets",
+      "fields": [
+        "hs_object_id",
+        "subject",
+        "content",
+        "hs_pipeline",
+        "hs_pipeline_stage",
+        "hs_ticket_priority",
+        "hubspot_owner_id",
+        "createdate",
+        "hs_lastmodifieddate"
+      ]
+    }
+  }
+}

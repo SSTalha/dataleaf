@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm/crmtest"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 func TestExtractAndResume(t *testing.T) {
@@ -44,12 +44,12 @@ func TestExtractAndResume(t *testing.T) {
 		}
 	})}
 	reader := New(client)
-	req := dataleaf.Request{
+	req := core.Request{
 		Resource: "Opportunity", Fields: []string{"Id", "Amount"}, Key: "Id", BatchSize: 1,
 		Credentials: map[string]string{"instance_url": "https://ACME.my.salesforce.com/", "client_id": "app-main", "client_secret": "secret"},
 	}
-	var pages []dataleaf.Page
-	collect := func(page dataleaf.Page) error { pages = append(pages, page); return nil }
+	var pages []core.Page
+	collect := func(page core.Page) error { pages = append(pages, page); return nil }
 	if err := reader.Read(context.Background(), req, collect); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestExtractAndResume(t *testing.T) {
 		t.Fatalf("deleted records %#v", pages[1])
 	}
 	req.Fields = []string{"Id", "Name"}
-	if err := reader.Read(context.Background(), req, collect); !errors.Is(err, dataleaf.ErrCheckpointExpired) {
+	if err := reader.Read(context.Background(), req, collect); !errors.Is(err, core.ErrCheckpointExpired) {
 		t.Fatalf("changed projection returned %v", err)
 	}
 }
@@ -88,12 +88,12 @@ func TestForeignContinuationNeverGetsCredentials(t *testing.T) {
 		}
 		return 200, `{"done":false,"nextRecordsUrl":"https://outside.test/page","records":[{"Id":"one"}]}`
 	})}
-	req := dataleaf.Request{
+	req := core.Request{
 		Resource: "Account", Fields: []string{"Id"}, BatchSize: 1, Options: map[string]string{"mode": "full"},
 		Credentials: map[string]string{"instance_url": "acme.my.salesforce.com", "client_id": "app-foreign", "client_secret": "secret"},
 	}
 	emits := 0
-	err := New(client).Read(context.Background(), req, func(page dataleaf.Page) error {
+	err := New(client).Read(context.Background(), req, func(page core.Page) error {
 		if page.Complete || page.Checkpoint != nil {
 			t.Fatal("incomplete read reported a checkpoint")
 		}
@@ -129,15 +129,15 @@ func TestReauthAndRetry(t *testing.T) {
 		}
 		return 200, `{"done":true,"records":[{"Id":"1"}]}`
 	})}
-	req := dataleaf.Request{Resource: "Account", Fields: []string{"Id"}, BatchSize: 10,
+	req := core.Request{Resource: "Account", Fields: []string{"Id"}, BatchSize: 10,
 		Options: map[string]string{"mode": "full"}, Credentials: creds("app-reauth")}
 	var rows int
-	err := New(client).Read(context.Background(), req, func(p dataleaf.Page) error { rows += len(p.Rows); return nil })
+	err := New(client).Read(context.Background(), req, func(p core.Page) error { rows += len(p.Rows); return nil })
 	if err != nil || rows != 1 || signIns != 2 || queries != 3 {
 		t.Fatalf("err=%v rows=%d signIns=%d queries=%d", err, rows, signIns, queries)
 	}
 	// The second read reuses the cached token.
-	if err := New(client).Read(context.Background(), req, func(dataleaf.Page) error { return nil }); err != nil || signIns != 2 {
+	if err := New(client).Read(context.Background(), req, func(core.Page) error { return nil }); err != nil || signIns != 2 {
 		t.Fatalf("cache miss: err=%v signIns=%d", err, signIns)
 	}
 }
@@ -164,9 +164,9 @@ func TestPagination(t *testing.T) {
 				}
 				return 200, c.body
 			})}
-			req := dataleaf.Request{Resource: "Account", Fields: []string{"Id"}, BatchSize: 1,
+			req := core.Request{Resource: "Account", Fields: []string{"Id"}, BatchSize: 1,
 				Options: map[string]string{"mode": "full"}, Credentials: creds("app-page-" + strings.ReplaceAll(name, " ", ""))}
-			err := New(client).Read(context.Background(), req, func(dataleaf.Page) error { return nil })
+			err := New(client).Read(context.Background(), req, func(core.Page) error { return nil })
 			if (err == nil) != c.ok {
 				t.Fatalf("err=%v after %d pages", err, pages)
 			}
@@ -185,27 +185,27 @@ func TestBadInput(t *testing.T) {
 	}
 	withModstamp := describe(`{"fields":[{"name":"SystemModstamp"}]}`)
 	noModstamp := describe(`{"fields":[{"name":"Name"}]}`)
-	base := func(mutate func(*dataleaf.Request)) dataleaf.Request {
-		r := dataleaf.Request{Resource: "Account", Fields: []string{"Id"}, Key: "Id", BatchSize: 1, Credentials: creds("app-bad")}
+	base := func(mutate func(*core.Request)) core.Request {
+		r := core.Request{Resource: "Account", Fields: []string{"Id"}, Key: "Id", BatchSize: 1, Credentials: creds("app-bad")}
 		mutate(&r)
 		return r
 	}
 	cases := map[string]struct {
 		client *http.Client
-		req    dataleaf.Request
+		req    core.Request
 		want   error
 	}{
-		"unknown mode":             {withModstamp, base(func(r *dataleaf.Request) { r.Options = map[string]string{"mode": "bogus"} }), dataleaf.ErrInvalidRequest},
-		"wrong key":                {withModstamp, base(func(r *dataleaf.Request) { r.Key = "Name" }), dataleaf.ErrInvalidRequest},
-		"id not selected":          {withModstamp, base(func(r *dataleaf.Request) { r.Fields = []string{"Name"} }), dataleaf.ErrInvalidRequest},
-		"no modstamp, incremental": {noModstamp, base(func(r *dataleaf.Request) { r.Options = map[string]string{"mode": "incremental"} }), dataleaf.ErrInvalidRequest},
-		"expired checkpoint": {withModstamp, base(func(r *dataleaf.Request) {
+		"unknown mode":             {withModstamp, base(func(r *core.Request) { r.Options = map[string]string{"mode": "bogus"} }), core.ErrInvalidRequest},
+		"wrong key":                {withModstamp, base(func(r *core.Request) { r.Key = "Name" }), core.ErrInvalidRequest},
+		"id not selected":          {withModstamp, base(func(r *core.Request) { r.Fields = []string{"Name"} }), core.ErrInvalidRequest},
+		"no modstamp, incremental": {noModstamp, base(func(r *core.Request) { r.Options = map[string]string{"mode": "incremental"} }), core.ErrInvalidRequest},
+		"expired checkpoint": {withModstamp, base(func(r *core.Request) {
 			r.Checkpoint = map[string]any{"format": format, "since": crm.Stamp(time.Now().Add(-30 * 24 * time.Hour))}
 		}), nil},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			err := New(c.client).Read(context.Background(), c.req, func(dataleaf.Page) error { return nil })
+			err := New(c.client).Read(context.Background(), c.req, func(core.Page) error { return nil })
 			if c.want != nil && !errors.Is(err, c.want) {
 				t.Fatalf("got %v", err)
 			}
@@ -223,9 +223,9 @@ func TestExpiredCheckpoint(t *testing.T) {
 		}
 		return 200, `{"fields":[{"name":"SystemModstamp"},{"name":"IsDeleted"}]}`
 	})}
-	req := dataleaf.Request{Resource: "Account", Fields: []string{"Id"}, Key: "Id", BatchSize: 1, Credentials: creds("app-expired"),
+	req := core.Request{Resource: "Account", Fields: []string{"Id"}, Key: "Id", BatchSize: 1, Credentials: creds("app-expired"),
 		Checkpoint: map[string]any{"format": format, "since": crm.Stamp(time.Now().Add(-30 * 24 * time.Hour))}}
-	if err := New(client).Read(context.Background(), req, func(dataleaf.Page) error { return nil }); !errors.Is(err, dataleaf.ErrCheckpointExpired) {
+	if err := New(client).Read(context.Background(), req, func(core.Page) error { return nil }); !errors.Is(err, core.ErrCheckpointExpired) {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -240,8 +240,8 @@ func TestMissingModstampOnRow(t *testing.T) {
 		}
 		return 200, `{"done":true,"records":[{"Id":"1"}]}`
 	})}
-	req := dataleaf.Request{Resource: "Account", Fields: []string{"Id"}, Key: "Id", BatchSize: 1, Credentials: creds("app-nomod")}
-	if err := New(client).Read(context.Background(), req, func(dataleaf.Page) error { return nil }); err == nil {
+	req := core.Request{Resource: "Account", Fields: []string{"Id"}, Key: "Id", BatchSize: 1, Credentials: creds("app-nomod")}
+	if err := New(client).Read(context.Background(), req, func(core.Page) error { return nil }); err == nil {
 		t.Fatal("expected error")
 	}
 }
@@ -250,7 +250,7 @@ func TestQueryLengthCheckedAfterEncoding(t *testing.T) {
 	s := &session{}
 	// 6000 characters that each encode to three: under the limit raw, over it encoded.
 	err := s.query(context.Background(), strings.Repeat("<", 6000), false, nil)
-	if !errors.Is(err, dataleaf.ErrInvalidRequest) {
+	if !errors.Is(err, core.ErrInvalidRequest) {
 		t.Fatalf("got %v", err)
 	}
 }

@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 const maxHostLen = 255
@@ -24,7 +24,7 @@ func credentials(values map[string]string) (target, error) {
 	host := strings.ToLower(strings.SplitN(strings.TrimPrefix(strings.TrimSpace(values["environment_url"]), "https://"), "/", 2)[0])
 	t := target{host, values["tenant_id"], values["client_id"], values["client_secret"]}
 	if !hostName.MatchString(t.host) || len(t.host) > maxHostLen || !tenantName.MatchString(t.tenant) || !uuid.MatchString(t.clientID) || t.secret == "" {
-		return target{}, fmt.Errorf("%w: enter a Dataverse environment, tenant, app ID and secret", dataleaf.ErrInvalidRequest)
+		return target{}, fmt.Errorf("%w: enter a Dataverse environment, tenant, app ID and secret", core.ErrInvalidRequest)
 	}
 	t.clientID = strings.ToLower(t.clientID)
 	return t, nil

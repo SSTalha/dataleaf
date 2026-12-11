@@ -1,5 +1,5 @@
-// Package dataleaf defines the streaming contract for field-level source readers.
-package dataleaf
+// Package core defines the streaming contract for field-level source readers.
+package core
 
 import (
 	"context"
@@ -30,6 +30,9 @@ type Request struct {
 	Checkpoint       map[string]any    `json:"checkpoint,omitempty"`
 	Options          map[string]string `json:"options,omitempty"`
 	StrictProjection bool              `json:"strict_projection,omitempty"`
+	// Limit stops the read after that many rows and marks the final page Truncated
+	// when the source had more. It is for samples; a limited read has no checkpoint.
+	Limit int `json:"limit,omitempty"`
 }
 
 // Page carries source rows or explicit deletes. Only a complete page may carry a
@@ -40,6 +43,7 @@ type Page struct {
 	Complete           bool             `json:"complete"`
 	Checkpoint         map[string]any   `json:"checkpoint,omitempty"`
 	ProjectionAtSource bool             `json:"projection_at_source"`
+	Truncated          bool             `json:"truncated,omitempty"`
 }
 
 // Reader streams pages synchronously and stops on cancellation or emit failure.
@@ -67,6 +71,9 @@ func (r *Request) Validate() error {
 	}
 	if r.BatchSize < 0 || r.BatchSize > MaxBatchSize {
 		return fmt.Errorf("%w: batch size must be between 1 and %d", ErrInvalidRequest, MaxBatchSize)
+	}
+	if r.Limit < 0 || r.Limit > MaxLimit {
+		return fmt.Errorf("%w: limit must be between 1 and %d", ErrInvalidRequest, MaxLimit)
 	}
 	if r.BatchSize == 0 {
 		r.BatchSize = DefaultBatchSize

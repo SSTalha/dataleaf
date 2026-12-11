@@ -9,23 +9,29 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 type property struct {
-	Name    string `xml:"Name,attr"`
-	Kind    string `xml:"Type,attr"`
-	Display string `xml:"http://www.sap.com/Protocols/SAPData display-format,attr"`
+	Name       string `xml:"Name,attr"`
+	Kind       string `xml:"Type,attr"`
+	Display    string `xml:"http://www.sap.com/Protocols/SAPData display-format,attr"`
+	Label      string `xml:"http://www.sap.com/Protocols/SAPData label,attr"`
+	Info       string `xml:"http://www.sap.com/Protocols/SAPData quickinfo,attr"`
+	Filterable string `xml:"http://www.sap.com/Protocols/SAPData filterable,attr"`
 }
 
 type entity struct {
+	label      string
 	keys       []string
+	order      []string // property names as the service lists them
 	properties map[string]property
 	pageable   bool
 }
 
 type entityType struct {
 	Name       string `xml:"Name,attr"`
+	Label      string `xml:"http://www.sap.com/Protocols/SAPData label,attr"`
 	References []struct {
 		Name string `xml:"Name,attr"`
 	} `xml:"Key>PropertyRef"`
@@ -46,7 +52,15 @@ type schema struct {
 	Sets      []entitySet  `xml:"EntityContainer>EntitySet"`
 }
 
-func collection(data []byte, requested string) (entity, error) {
+// namedEntity is an entity set with the name it is read by.
+type namedEntity struct {
+	name string
+	entity
+}
+
+// parseSets reads every addressable entity set of an OData V2 $metadata document. Sets whose key or properties
+// cannot be read are left out, and so are properties that are not plain values (complex types, binary).
+func parseSets(data []byte) ([]namedEntity, error) {
 	// encoding/xml never expands custom entities, so DOCTYPE/ENTITY need no pre-scan.
 	var document struct {
 		XMLName xml.Name `xml:"Edmx"`
@@ -54,72 +68,94 @@ func collection(data []byte, requested string) (entity, error) {
 		Schemas []schema `xml:"DataServices>Schema"`
 	}
 	if err := xml.Unmarshal(data, &document); err != nil {
-		return entity{}, errors.New("SAP returned invalid service metadata")
+		return nil, errors.New("SAP returned invalid service metadata")
 	}
 	if document.Version == "4.0" {
-		return entity{}, fmt.Errorf("%w: use SAP OData V2", dataleaf.ErrInvalidRequest)
+		return nil, fmt.Errorf("%w: use SAP OData V2", core.ErrInvalidRequest)
 	}
 	types := make(map[string]entityType)
-	var matched *entitySet
 	for _, schema := range document.Schemas {
 		for _, item := range schema.Types {
-			if schema.Namespace != "" {
-				types[schema.Namespace+"."+item.Name] = item
-			}
-			if schema.Alias != "" {
-				types[schema.Alias+"."+item.Name] = item
+			for _, prefix := range []string{schema.Namespace, schema.Alias} {
+				if prefix != "" {
+					types[prefix+"."+item.Name] = item
+				}
 			}
 		}
+	}
+	var found []namedEntity
+	for _, schema := range document.Schemas {
 		for _, set := range schema.Sets {
-			if set.Name == requested && set.Addressable != "false" {
-				matched = &set
+			if set.Addressable == "false" || !namePattern.MatchString(set.Name) {
+				continue
+			}
+			if spec, ok := readableEntity(set, types[set.EntityType]); ok {
+				found = append(found, namedEntity{set.Name, spec})
 			}
 		}
 	}
-	if matched == nil {
-		return entity{}, fmt.Errorf("%w: SAP collection is unavailable", dataleaf.ErrInvalidRequest)
-	}
-	typ := types[matched.EntityType]
-	if len(typ.References) == 0 {
-		return entity{}, errors.New("SAP collection does not have a readable key")
-	}
-	result := entity{properties: make(map[string]property), pageable: matched.Pageable != "false"}
+	return found, nil
+}
+
+func readableEntity(set entitySet, typ entityType) (entity, bool) {
+	result := entity{label: typ.Label, properties: make(map[string]property), pageable: set.Pageable != "false"}
 	for _, prop := range typ.Properties {
 		if namePattern.MatchString(prop.Name) && strings.HasPrefix(prop.Kind, "Edm.") && prop.Kind != "Edm.Binary" {
 			result.properties[prop.Name] = prop
+			result.order = append(result.order, prop.Name)
 		}
 	}
 	for _, key := range typ.References {
 		if _, ok := result.properties[key.Name]; !ok {
-			return entity{}, errors.New("SAP collection does not have a readable key")
+			return entity{}, false
 		}
 		result.keys = append(result.keys, key.Name)
 	}
-	return result, nil
+	return result, len(result.keys) > 0
 }
 
-type cachedEntity struct {
-	spec    entity
-	expires time.Time
+// collection is one entity set of a $metadata document.
+func collection(data []byte, requested string) (entity, error) {
+	sets, err := parseSets(data)
+	if err != nil {
+		return entity{}, err
+	}
+	for _, set := range sets {
+		if set.name == requested {
+			return set.entity, nil
+		}
+	}
+	return entity{}, fmt.Errorf("%w: SAP collection is unavailable", core.ErrInvalidRequest)
 }
 
-// entity returns the parsed collection metadata, cached for metadataTTL per credentials and collection.
-func (r *reader) entity(ctx context.Context, t target, service, set string) (entity, error) {
-	key := sha256.Sum256([]byte(strings.Join([]string{t.host, t.user, t.password, service, set}, "\x00")))
+type cachedSets struct {
+	sets     []namedEntity // a service's entity sets
+	services []serviceInfo // or the services the user can reach
+	expires  time.Time
+}
+
+// sets returns the parsed entity sets of a service, cached for metadataTTL per credentials and service.
+func (r *reader) sets(ctx context.Context, t target, service string) ([]namedEntity, error) {
+	key := sha256.Sum256([]byte(strings.Join([]string{t.host, t.user, t.password, service}, "\x00")))
 	r.mu.Lock()
 	hit := r.cache[key]
 	r.mu.Unlock()
 	if time.Now().Before(hit.expires) {
-		return hit.spec, nil
+		return hit.sets, nil
 	}
 	data, err := r.get(ctx, t, service+"/$metadata", "application/xml", maxMetadata)
 	if err != nil {
-		return entity{}, err
+		return nil, err
 	}
-	spec, err := collection(data, set)
+	sets, err := parseSets(data)
 	if err != nil {
-		return entity{}, err
+		return nil, err
 	}
+	r.remember(key, cachedSets{sets: sets, expires: time.Now().Add(metadataTTL)})
+	return sets, nil
+}
+
+func (r *reader) remember(key [32]byte, value cachedSets) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if len(r.cache) >= metadataEntries {
@@ -128,6 +164,19 @@ func (r *reader) entity(ctx context.Context, t target, service, set string) (ent
 			break
 		}
 	}
-	r.cache[key] = cachedEntity{spec, time.Now().Add(metadataTTL)}
-	return spec, nil
+	r.cache[key] = value
+}
+
+// entity returns one entity set of a service.
+func (r *reader) entity(ctx context.Context, t target, service, set string) (entity, error) {
+	sets, err := r.sets(ctx, t, service)
+	if err != nil {
+		return entity{}, err
+	}
+	for _, found := range sets {
+		if found.name == set {
+			return found.entity, nil
+		}
+	}
+	return entity{}, fmt.Errorf("%w: SAP collection is unavailable", core.ErrInvalidRequest)
 }

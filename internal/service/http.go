@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 const (
@@ -24,38 +24,41 @@ const (
 
 type request struct {
 	Connector string `json:"connector"`
-	dataleaf.Request
+	core.Request
 }
 
 type frame struct {
-	Type   string         `json:"type"`
-	Page   *dataleaf.Page `json:"page,omitempty"`
-	Error  string         `json:"error,omitempty"`
-	Status int            `json:"status,omitempty"`
+	Type   string     `json:"type"`
+	Page   *core.Page `json:"page,omitempty"`
+	Error  string     `json:"error,omitempty"`
+	Status int        `json:"status,omitempty"`
 }
 
 // Config configures the handler. Tokens are all accepted, which allows rotation.
 type Config struct {
 	Tokens        []string
-	MaxConcurrent int // 0 means DefaultMaxConcurrent
+	NoAuth        bool // accept requests without a token: for local development on a loopback address only
+	MaxConcurrent int  // 0 means DefaultMaxConcurrent
 	Logger        *slog.Logger
 }
 
 type server struct {
 	tokens  [][sha256.Size]byte
-	readers map[string]dataleaf.Reader
+	readers map[string]core.Reader
 	slots   chan struct{}
+	noAuth  bool
+	log     *slog.Logger
 }
 
 // Handler exposes a credential-bearing read API for trusted callers.
-func Handler(cfg Config, readers map[string]dataleaf.Reader) http.Handler {
+func Handler(cfg Config, readers map[string]core.Reader) http.Handler {
 	if cfg.MaxConcurrent <= 0 {
 		cfg.MaxConcurrent = DefaultMaxConcurrent
 	}
 	if cfg.Logger == nil {
 		cfg.Logger = slog.New(slog.DiscardHandler)
 	}
-	s := &server{readers: readers, slots: make(chan struct{}, cfg.MaxConcurrent)}
+	s := &server{readers: readers, slots: make(chan struct{}, cfg.MaxConcurrent), noAuth: cfg.NoAuth, log: cfg.Logger}
 	for _, token := range cfg.Tokens {
 		if token != "" {
 			s.tokens = append(s.tokens, sha256.Sum256([]byte(token)))
@@ -66,6 +69,9 @@ func Handler(cfg Config, readers map[string]dataleaf.Reader) http.Handler {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("POST /v1/read", s.read)
+	mux.HandleFunc("POST /v1/test", s.test)
+	mux.HandleFunc("POST /v1/describe", s.describe)
+	mux.HandleFunc("POST /v1/lookup", s.lookup)
 	return logRequests(cfg.Logger, mux)
 }
 
@@ -81,6 +87,9 @@ func ParseTokens(value string) []string {
 }
 
 func (s *server) authorized(r *http.Request) bool {
+	if s.noAuth {
+		return true
+	}
 	bearer, present := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	provided := sha256.Sum256([]byte(bearer))
 	match := 0
@@ -90,21 +99,30 @@ func (s *server) authorized(r *http.Request) bool {
 	return present && match == 1
 }
 
-func (s *server) read(w http.ResponseWriter, r *http.Request) {
+// admit authenticates the caller and takes a concurrency slot. The returned func releases it.
+func (s *server) admit(w http.ResponseWriter, r *http.Request) (func(), bool) {
 	if !s.authorized(r) {
 		w.Header().Set("WWW-Authenticate", "Bearer")
 		fail(w, http.StatusUnauthorized, "valid service token required")
-		return
+		return nil, false
 	}
 	select {
 	case s.slots <- struct{}{}:
-		defer func() { <-s.slots }()
+		return func() { <-s.slots }, true
 	default:
 		w.Header().Set("Retry-After", "5")
 		fail(w, http.StatusServiceUnavailable, "too many concurrent reads: retry later")
+		return nil, false
+	}
+}
+
+func (s *server) read(w http.ResponseWriter, r *http.Request) {
+	release, ok := s.admit(w, r)
+	if !ok {
 		return
 	}
-	body, ok := decodeRequest(w, r)
+	defer release()
+	body, ok := decode[request](w, r)
 	if !ok {
 		return
 	}
@@ -121,14 +139,14 @@ func (s *server) read(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), readTimeout)
 	defer cancel()
 	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(readTimeout + writeDeadlineSlack))
-	stream(ctx, w, reader, body)
+	stream(ctx, s.log, w, reader, body)
 }
 
-func decodeRequest(w http.ResponseWriter, r *http.Request) (request, bool) {
+func decode[T any](w http.ResponseWriter, r *http.Request) (T, bool) {
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	decoder.DisallowUnknownFields()
 	decoder.UseNumber()
-	var body request
+	var body T
 	var extra any
 	if err := decoder.Decode(&body); err != nil || decoder.Decode(&extra) != io.EOF {
 		fail(w, http.StatusBadRequest, "invalid fetch request JSON")
@@ -137,18 +155,34 @@ func decodeRequest(w http.ResponseWriter, r *http.Request) (request, bool) {
 	return body, true
 }
 
-func stream(ctx context.Context, w http.ResponseWriter, reader dataleaf.Reader, body request) {
+func stream(ctx context.Context, log *slog.Logger, w http.ResponseWriter, reader core.Reader, body request) {
 	out := newNDJSON(w)
-	var terminal *dataleaf.Page
-	err := reader.Read(ctx, body.Request, func(page dataleaf.Page) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var terminal *core.Page
+	limit := newLimiter(body.Limit)
+	err := reader.Read(ctx, body.Request, func(page core.Page) error {
 		if terminal != nil || (page.Checkpoint != nil && !page.Complete) {
 			return errors.New("invalid source completion boundary")
 		}
 		if body.StrictProjection && !page.ProjectionAtSource {
-			return dataleaf.ErrProjection
+			return core.ErrProjection
 		}
 		if page.Rows == nil {
 			page.Rows = []map[string]any{}
+		}
+		if limit.enabled() {
+			page = limit.apply(page)
+			if limit.reached() && (limit.truncated || page.Complete) {
+				terminal = &core.Page{Rows: []map[string]any{}, Complete: true, Truncated: limit.truncated, ProjectionAtSource: page.ProjectionAtSource}
+				if len(page.Rows) > 0 {
+					if err := out.send(frame{Type: "page", Page: &core.Page{Rows: page.Rows, ProjectionAtSource: page.ProjectionAtSource}}); err != nil {
+						return err
+					}
+				}
+				cancel() // enough rows: stop the source read
+				return nil
+			}
 		}
 		if page.Complete {
 			terminal = &page
@@ -156,13 +190,17 @@ func stream(ctx context.Context, w http.ResponseWriter, reader dataleaf.Reader, 
 		}
 		return out.send(frame{Type: "page", Page: &page})
 	})
-	if err == nil && ctx.Err() != nil {
+	if terminal != nil && limit.reached() {
+		err = nil // the read was stopped on purpose
+	}
+	if err == nil && ctx.Err() != nil && terminal == nil {
 		err = ctx.Err()
 	}
 	if err == nil && terminal != nil {
 		_ = out.send(frame{Type: "page", Page: terminal})
 		return
 	}
+	log.Debug("read failed", "error", err)
 	status, message := readError(err)
 	if out.started {
 		_ = out.send(frame{Type: "error", Error: message, Status: status})

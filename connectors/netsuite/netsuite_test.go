@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/enterprise/testsource"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -76,7 +76,7 @@ func TestWatermarkReadsProjectedFieldsAndCommitsAfterAllPages(t *testing.T) {
 	req.Checkpoint = map[string]any{"format": checkpointFormat, "since": "2026-01-02T03:00:00.000Z"}
 	var rows []map[string]any
 	var checkpoint map[string]any
-	err := New(client).Read(context.Background(), req, func(page dataleaf.Page) error {
+	err := New(client).Read(context.Background(), req, func(page core.Page) error {
 		if !page.ProjectionAtSource || (page.Checkpoint != nil) != page.Complete || checkpoint != nil {
 			t.Fatal("unexpected NetSuite page flags")
 		}
@@ -104,13 +104,13 @@ func TestStrictProjectionRefusesNetSuiteNestedFieldsBeforeNetwork(t *testing.T) 
 	req := request()
 	req.Fields = []string{"subsidiary.refName"}
 	req.StrictProjection = true
-	if err := New(client).Read(context.Background(), req, nil); !errors.Is(err, dataleaf.ErrProjection) {
+	if err := New(client).Read(context.Background(), req, nil); !errors.Is(err, core.ErrProjection) {
 		t.Fatalf("expected projection error, got %v", err)
 	}
 }
 
-func request() dataleaf.Request {
-	return dataleaf.Request{
+func request() core.Request {
+	return core.Request{
 		Resource: "customer", BatchSize: 100,
 		Credentials: map[string]string{
 			"account_id": "1234567_SB1", "consumer_key": "Consumer123", "consumer_secret": "ConsumerSecret",
@@ -167,16 +167,16 @@ func newSite(t *testing.T) *site {
 	}
 }
 
-func (s *site) read(req dataleaf.Request) ([]dataleaf.Page, error) {
-	var pages []dataleaf.Page
-	err := New(s.client()).Read(context.Background(), req, func(p dataleaf.Page) error {
+func (s *site) read(req core.Request) ([]core.Page, error) {
+	var pages []core.Page
+	err := New(s.client()).Read(context.Background(), req, func(p core.Page) error {
 		pages = append(pages, p)
 		return nil
 	})
 	return pages, err
 }
 
-func lastPage(pages []dataleaf.Page) dataleaf.Page { return pages[len(pages)-1] }
+func lastPage(pages []core.Page) core.Page { return pages[len(pages)-1] }
 
 func TestFullModeSkipsWatermark(t *testing.T) {
 	s := newSite(t)
@@ -188,7 +188,7 @@ func TestFullModeSkipsWatermark(t *testing.T) {
 		t.Fatalf("pages=%v err=%v", pages, err)
 	}
 	req.Checkpoint = map[string]any{"format": checkpointFormat}
-	if _, err := s.read(req); !errors.Is(err, dataleaf.ErrInvalidRequest) {
+	if _, err := s.read(req); !errors.Is(err, core.ErrInvalidRequest) {
 		t.Fatalf("full read accepted a checkpoint: %v", err)
 	}
 }
@@ -203,7 +203,7 @@ func TestNoCursorType(t *testing.T) {
 		t.Fatalf("pages=%v err=%v", pages, err)
 	}
 	req.Options = map[string]string{"mode": "watermark"}
-	if _, err := s.read(req); !errors.Is(err, dataleaf.ErrInvalidRequest) {
+	if _, err := s.read(req); !errors.Is(err, core.ErrInvalidRequest) {
 		t.Fatalf("expected invalid request, got %v", err)
 	}
 }
@@ -213,7 +213,7 @@ func TestUnknownFieldRejectedBeforeRecords(t *testing.T) {
 	req := request()
 	req.Fields = []string{"id", "nope.x"}
 	_, err := s.read(req)
-	if !errors.Is(err, dataleaf.ErrInvalidRequest) || !strings.Contains(err.Error(), `"nope"`) || s.calls[recordPath+"customer"] != 0 {
+	if !errors.Is(err, core.ErrInvalidRequest) || !strings.Contains(err.Error(), `"nope"`) || s.calls[recordPath+"customer"] != 0 {
 		t.Fatalf("err=%v calls=%v", err, s.calls)
 	}
 }
@@ -230,10 +230,10 @@ func TestCheckpointErrors(t *testing.T) {
 		checkpoint map[string]any
 		want       error
 	}{
-		"hash mismatch": {map[string]any{"format": checkpointFormat, "fields": "other", "since": "2026-01-02T03:00:00.000Z"}, dataleaf.ErrCheckpointExpired},
-		"bad format":    {map[string]any{"format": "v0", "since": "2026-01-02T03:00:00.000Z"}, dataleaf.ErrInvalidRequest},
-		"bad date":      {map[string]any{"format": checkpointFormat, "fields": hash, "since": "yesterday"}, dataleaf.ErrInvalidRequest},
-		"no fraction":   {map[string]any{"format": checkpointFormat, "fields": hash, "since": "2026-01-02T03:00:00Z"}, dataleaf.ErrInvalidRequest},
+		"hash mismatch": {map[string]any{"format": checkpointFormat, "fields": "other", "since": "2026-01-02T03:00:00.000Z"}, core.ErrCheckpointExpired},
+		"bad format":    {map[string]any{"format": "v0", "since": "2026-01-02T03:00:00.000Z"}, core.ErrInvalidRequest},
+		"bad date":      {map[string]any{"format": checkpointFormat, "fields": hash, "since": "yesterday"}, core.ErrInvalidRequest},
+		"no fraction":   {map[string]any{"format": checkpointFormat, "fields": hash, "since": "2026-01-02T03:00:00Z"}, core.ErrInvalidRequest},
 	}
 	for name, tc := range tests {
 		req := request()
@@ -248,12 +248,12 @@ func TestCheckpointErrors(t *testing.T) {
 func TestInvalidAccountAndResource(t *testing.T) {
 	req := request()
 	req.Credentials["account_id"] = "bad account!"
-	if _, err := newSite(t).read(req); !errors.Is(err, dataleaf.ErrInvalidRequest) {
+	if _, err := newSite(t).read(req); !errors.Is(err, core.ErrInvalidRequest) {
 		t.Errorf("account: %v", err)
 	}
 	req = request()
 	req.Resource = "customer/../x"
-	if _, err := newSite(t).read(req); !errors.Is(err, dataleaf.ErrInvalidRequest) {
+	if _, err := newSite(t).read(req); !errors.Is(err, core.ErrInvalidRequest) {
 		t.Errorf("resource: %v", err)
 	}
 }
@@ -287,7 +287,7 @@ func TestStatusErrorsAndRetry(t *testing.T) {
 
 func TestRecordSkipRules(t *testing.T) {
 	since := "2026-01-02T03:00:00.000Z"
-	run := func(status int) ([]dataleaf.Page, error) {
+	run := func(status int) ([]core.Page, error) {
 		s := newSite(t)
 		inner := s.record
 		s.record = func(id string) (int, string) {
@@ -342,7 +342,7 @@ func TestDateFormatFallbackAndCache(t *testing.T) {
 	req.Checkpoint = map[string]any{"format": checkpointFormat, "since": "2026-01-02T03:00:00.000Z"}
 	reader := New(s.client())
 	for range 2 {
-		if err := reader.Read(context.Background(), req, func(dataleaf.Page) error { return nil }); err != nil {
+		if err := reader.Read(context.Background(), req, func(core.Page) error { return nil }); err != nil {
 			t.Fatal(err)
 		}
 	}

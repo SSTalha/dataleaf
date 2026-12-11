@@ -1,0 +1,106 @@
+{
+  "objects": {
+    "salesforce_account": {
+      "api": "Account",
+      "fields": [
+        "Id",
+        "Name",
+        "Type",
+        "Industry",
+        "OwnerId",
+        "ParentId",
+        "BillingCity",
+        "BillingCountry",
+        "AnnualRevenue",
+        "CreatedDate",
+        "LastModifiedDate"
+      ]
+    },
+    "salesforce_contact": {
+      "api": "Contact",
+      "fields": [
+        "Id",
+        "FirstName",
+        "LastName",
+        "Email",
+        "Phone",
+        "Title",
+        "AccountId",
+        "OwnerId",
+        "CreatedDate",
+        "LastModifiedDate"
+      ]
+    },
+    "salesforce_lead": {
+      "api": "Lead",
+      "fields": [
+        "Id",
+        "FirstName",
+        "LastName",
+        "Company",
+        "Email",
+        "Status",
+        "LeadSource",
+        "OwnerId",
+        "IsConverted",
+        "CreatedDate",
+        "LastModifiedDate"
+      ]
+    },
+    "salesforce_opportunity": {
+      "api": "Opportunity",
+      "fields": [
+        "Id",
+        "Name",
+        "AccountId",
+        "StageName",
+        "Amount",
+        "CloseDate",
+        "Probability",
+        "IsClosed",
+        "IsWon",
+        "OwnerId",
+        "CreatedDate",
+        "LastModifiedDate"
+      ]
+    },
+    "salesforce_case": {
+      "api": "Case",
+      "fields": [
+        "Id",
+        "CaseNumber",
+        "Subject",
+        "Status",
+        "Priority",
+        "AccountId",
+        "ContactId",
+        "OwnerId",
+        "CreatedDate",
+        "ClosedDate",
+        "LastModifiedDate"
+      ]
+    },
+    "salesforce_user": {
+      "api": "User",
+      "fields": [
+        "Id",
+        "Name",
+        "Email",
+        "Username",
+        "IsActive",
+        "Title",
+        "Department",
+        "CreatedDate",
+        "LastModifiedDate"
+      ]
+    }
+  },
+  "recommended": [
+    "salesforce_account",
+    "salesforce_contact",
+    "salesforce_lead",
+    "salesforce_opportunity",
+    "salesforce_case",
+    "salesforce_user"
+  ]
+}

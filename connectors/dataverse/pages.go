@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -26,7 +26,7 @@ type payload struct {
 // job is one resolved read: where to start and how to project.
 type job struct {
 	t        target
-	request  dataleaf.Request
+	request  core.Request
 	path     string
 	start    string
 	digest   string
@@ -45,7 +45,7 @@ func (j job) prefer() string {
 	return strings.Join(preferences, ",")
 }
 
-func (r *reader) readPages(ctx context.Context, j job, emit func(dataleaf.Page) error) error {
+func (r *reader) readPages(ctx context.Context, j job, emit func(core.Page) error) error {
 	resumed := len(j.request.Checkpoint) > 0
 	prefer := j.prefer()
 	seen := make(map[string]struct{})
@@ -57,7 +57,7 @@ func (r *reader) readPages(ctx context.Context, j job, emit func(dataleaf.Page) 
 		data, err := r.get(ctx, j.t, next, prefer)
 		if err != nil {
 			if resumed && j.tracking && expired(err) {
-				return dataleaf.ErrCheckpointExpired
+				return core.ErrCheckpointExpired
 			}
 			return err
 		}
@@ -67,7 +67,7 @@ func (r *reader) readPages(ctx context.Context, j job, emit func(dataleaf.Page) 
 		}
 		// Dataverse answers an unchanged feed with an empty object.
 		if index == 0 && resumed && j.tracking && body.Rows == nil && body.Next == "" && body.Delta == "" {
-			return emit(dataleaf.Page{Complete: true, Checkpoint: j.request.Checkpoint, ProjectionAtSource: true})
+			return emit(core.Page{Complete: true, Checkpoint: j.request.Checkpoint, ProjectionAtSource: true})
 		}
 		if body.Rows == nil {
 			return errors.New("dataverse returned an invalid record collection")
@@ -79,7 +79,7 @@ func (r *reader) readPages(ctx context.Context, j job, emit func(dataleaf.Page) 
 			return err
 		}
 		if body.Next == "" {
-			last := dataleaf.Page{Complete: true, ProjectionAtSource: true}
+			last := core.Page{Complete: true, ProjectionAtSource: true}
 			if j.tracking {
 				last.Checkpoint = map[string]any{"format": deltaFormat, "url": body.Delta, "fields": j.digest}
 			}
@@ -100,9 +100,9 @@ func (j job) checkLinks(body payload) error {
 	return nil
 }
 
-func emitRows(j job, raw []map[string]any, emit func(dataleaf.Page) error) error {
+func emitRows(j job, raw []map[string]any, emit func(core.Page) error) error {
 	for chunk := range slices.Chunk(raw, j.request.BatchSize) {
-		page := dataleaf.Page{ProjectionAtSource: true}
+		page := core.Page{ProjectionAtSource: true}
 		for _, record := range chunk {
 			if record == nil {
 				return errors.New("dataverse returned an invalid record")

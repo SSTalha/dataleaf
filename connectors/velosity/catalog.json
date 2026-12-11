@@ -1,0 +1,1148 @@
+{
+ "recommended": [
+  "list_customers",
+  "list_people",
+  "list_opportunities",
+  "list_quotes",
+  "list_sales_orders",
+  "get_quote_status_history",
+  "list_products",
+  "list_product_families"
+ ],
+ "objects": [
+  {
+   "name": "list_customers",
+   "label": "Customer",
+   "description": "A company that buys your products or services.",
+   "fields": [
+    {
+     "name": "customerID",
+     "label": "Customer identifier",
+     "type": "text",
+     "description": "Unique identifier of the customer in Velosity. Quotes, orders, opportunities, invoices and contacts point to it.",
+     "identifier": true,
+     "recommended": true
+    },
+    {
+     "name": "number",
+     "label": "Number",
+     "type": "text",
+     "description": "The customer's number, the short reference shown in Velosity.",
+     "recommended": true
+    },
+    {
+     "name": "name",
+     "label": "Name",
+     "type": "text",
+     "description": "The customer's name.",
+     "recommended": true
+    },
+    {
+     "name": "country",
+     "label": "Country",
+     "type": "text",
+     "description": "Country of the customer's address.",
+     "recommended": true
+    },
+    {
+     "name": "region",
+     "label": "Region",
+     "type": "text",
+     "description": "The region the customer belongs to, used to group customers.",
+     "recommended": true
+    },
+    {
+     "name": "city",
+     "label": "City",
+     "type": "text",
+     "description": "City of the customer's address.",
+     "recommended": true
+    },
+    {
+     "name": "vertical",
+     "label": "Vertical",
+     "type": "text",
+     "description": "The industry or market vertical the customer belongs to.",
+     "recommended": true
+    },
+    {
+     "name": "paymentTerms",
+     "label": "Payment terms",
+     "type": "text",
+     "description": "The payment terms that apply to the customer's orders.",
+     "recommended": true
+    },
+    {
+     "name": "isActive",
+     "label": "Active",
+     "type": "boolean",
+     "description": "Whether the customer record is active.",
+     "recommended": true
+    },
+    {
+     "name": "createdUTC",
+     "label": "Created on",
+     "type": "datetime",
+     "description": "When the customer was created (UTC).",
+     "recommended": true
+    },
+    {
+     "name": "customerName",
+     "label": "Customer name",
+     "type": "text",
+     "description": "The customer's name as stored on the customer record."
+    },
+    {
+     "name": "customerNumber",
+     "label": "Customer number",
+     "type": "text",
+     "description": "The customer number as stored on the customer record."
+    },
+    {
+     "name": "address",
+     "label": "Address",
+     "type": "text",
+     "description": "Street address of the customer."
+    },
+    {
+     "name": "state",
+     "label": "State",
+     "type": "text",
+     "description": "State or province of the customer's address."
+    },
+    {
+     "name": "postalCode",
+     "label": "Postal code",
+     "type": "text",
+     "description": "Postal code of the customer's address."
+    },
+    {
+     "name": "geocodeStatus",
+     "label": "Geocode status",
+     "type": "text",
+     "description": "Result of looking up map coordinates for the customer's address."
+    },
+    {
+     "name": "source",
+     "label": "Source",
+     "type": "text",
+     "description": "Where the customer record came from."
+    },
+    {
+     "name": "domain",
+     "label": "Domain",
+     "type": "text",
+     "description": "The customer's web or email domain."
+    },
+    {
+     "name": "grossMarginTarget",
+     "label": "Gross margin target",
+     "type": "decimal",
+     "description": "The gross margin the business aims for on this customer's sales."
+    },
+    {
+     "name": "maxDaysAllowed",
+     "label": "Max days allowed",
+     "type": "integer",
+     "description": "The maximum number of days allowed for this customer, as configured in Velosity."
+    },
+    {
+     "name": "isPinned",
+     "label": "Is pinned",
+     "type": "boolean",
+     "description": "Whether the customer is pinned for quick access in Velosity."
+    },
+    {
+     "name": "isWebShop",
+     "label": "Is web shop",
+     "type": "boolean",
+     "description": "Whether the customer buys through the Velosity web store."
+    },
+    {
+     "name": "createdByUserID",
+     "label": "Created by user id",
+     "type": "text",
+     "description": "ID of the user who created the customer."
+    },
+    {
+     "name": "lastUpdatedByUserID",
+     "label": "Last updated by user id",
+     "type": "text",
+     "description": "ID of the user who last changed the customer."
+    },
+    {
+     "name": "lastUpdatedUTC",
+     "label": "Last updated utc",
+     "type": "datetime",
+     "description": "When the customer was last changed (UTC)."
+    }
+   ]
+  },
+  {
+   "name": "list_people",
+   "label": "Contact",
+   "description": "A person associated with a customer.",
+   "fields": [
+    {
+     "name": "personID",
+     "label": "Contact identifier",
+     "type": "text",
+     "description": "Unique identifier of the contact in Velosity.",
+     "identifier": true,
+     "recommended": true
+    },
+    {
+     "name": "customerID",
+     "label": "Customer",
+     "type": "text",
+     "description": "ID of the customer the contact belongs to.",
+     "recommended": true
+    },
+    {
+     "name": "first",
+     "label": "First name",
+     "type": "text",
+     "description": "The contact's first name.",
+     "recommended": true
+    },
+    {
+     "name": "last",
+     "label": "Last name",
+     "type": "text",
+     "description": "The contact's last name.",
+     "recommended": true
+    },
+    {
+     "name": "emailAddress",
+     "label": "Email address",
+     "type": "text",
+     "description": "The contact's email address.",
+     "recommended": true
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "type": "text",
+     "description": "The contact's job title.",
+     "recommended": true
+    },
+    {
+     "name": "url",
+     "label": "Url",
+     "type": "text",
+     "description": "A web address associated with the contact."
+    },
+    {
+     "name": "storeIsAuthorized",
+     "label": "Store is authorized",
+     "type": "text",
+     "description": "Whether the contact is authorized to order through the Velosity web store."
+    },
+    {
+     "name": "createdByUserID",
+     "label": "Created by user id",
+     "type": "text",
+     "description": "ID of the user who created the contact."
+    },
+    {
+     "name": "createdUTC",
+     "label": "Created utc",
+     "type": "datetime",
+     "description": "When the contact was created (UTC)."
+    },
+    {
+     "name": "lastUpdatedByUserID",
+     "label": "Last updated by user id",
+     "type": "text",
+     "description": "ID of the user who last changed the contact."
+    },
+    {
+     "name": "lastUpdatedUTC",
+     "label": "Last updated utc",
+     "type": "datetime",
+     "description": "When the contact was last changed (UTC)."
+    }
+   ]
+  },
+  {
+   "name": "list_quotes",
+   "label": "Quote",
+   "description": "An offer of products or services with prices.",
+   "fields": [
+    {
+     "name": "salesQuoteID",
+     "label": "Quote identifier",
+     "type": "text",
+     "description": "Unique identifier of the sales quote. This is not the display number; the number is in 'number'.",
+     "identifier": true,
+     "recommended": true
+    },
+    {
+     "name": "number",
+     "label": "Number",
+     "type": "text",
+     "description": "The quote's display number, for example Q1003.",
+     "recommended": true
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "type": "text",
+     "description": "Lifecycle status of the quote: DRAFT (being prepared), OFFERED (sent to the customer; this starts the validity period), ACCEPTED (the customer approved it), RELEASED (converted to a sales order), REJECTED (the customer declined), EXPIRED (the validity period ended), CANCELLED, or RELEASEDRESERVED (a legacy status).",
+     "recommended": true
+    },
+    {
+     "name": "phase",
+     "label": "Phase",
+     "type": "text",
+     "description": "An optional label for the quote's internal workflow, defined by the company (for example CUSTOMER REVIEW). It is separate from status: choosing a phase can request a status change, but a status change does not change the phase.",
+     "recommended": true
+    },
+    {
+     "name": "description",
+     "label": "Description",
+     "type": "text",
+     "description": "A free-text description of the quote.",
+     "recommended": true
+    },
+    {
+     "name": "customerID",
+     "label": "Customer",
+     "type": "text",
+     "description": "ID of the customer the quote is for.",
+     "recommended": true
+    },
+    {
+     "name": "currencyID",
+     "label": "Currency  number",
+     "type": "text",
+     "description": "ID of the currency the quote is priced in.",
+     "recommended": true
+    },
+    {
+     "name": "discountPercent",
+     "label": "Discount percent",
+     "type": "decimal",
+     "description": "The percentage discount applied to the quote.",
+     "recommended": true
+    },
+    {
+     "name": "validUntilUTC",
+     "label": "Valid until",
+     "type": "datetime",
+     "description": "When the quote stops being valid. A quote that passes this date becomes EXPIRED.",
+     "recommended": true
+    },
+    {
+     "name": "createdUTC",
+     "label": "Created on",
+     "type": "datetime",
+     "description": "When the quote was created (UTC).",
+     "recommended": true
+    },
+    {
+     "name": "lastUpdatedUTC",
+     "label": "Last updated on",
+     "type": "datetime",
+     "description": "When the quote was last changed (UTC).",
+     "recommended": true
+    },
+    {
+     "name": "additionalNotes",
+     "label": "Additional notes",
+     "type": "text",
+     "description": "Extra notes written on the quote."
+    },
+    {
+     "name": "customer",
+     "label": "Customer",
+     "type": "json",
+     "description": "The customer's bill-to details as recorded on the quote."
+    },
+    {
+     "name": "currency",
+     "label": "Currency",
+     "type": "json",
+     "description": "The currency details used on the quote."
+    },
+    {
+     "name": "paymentTerms",
+     "label": "Payment terms",
+     "type": "text",
+     "description": "The payment terms that apply to the quote."
+    },
+    {
+     "name": "leadTimeWeeks",
+     "label": "Lead time weeks",
+     "type": "decimal",
+     "description": "The estimated lead time in weeks until the whole quote can be fulfilled."
+    },
+    {
+     "name": "validityDays",
+     "label": "Validity days",
+     "type": "integer",
+     "description": "How many days the quote stays valid after its validity period starts."
+    },
+    {
+     "name": "validityStartUTC",
+     "label": "Validity start utc",
+     "type": "datetime",
+     "description": "When the quote's validity period began. It starts when the quote is first offered to the customer."
+    },
+    {
+     "name": "pdfGeneratedUTC",
+     "label": "Pdf generated utc",
+     "type": "datetime",
+     "description": "When the quote's PDF document was last generated."
+    },
+    {
+     "name": "teamID",
+     "label": "Team id",
+     "type": "text",
+     "description": "ID of the team the quote belongs to."
+    },
+    {
+     "name": "instanceID",
+     "label": "Instance id",
+     "type": "text",
+     "description": "ID of the Velosity instance (tenant) the record belongs to."
+    },
+    {
+     "name": "organizationID",
+     "label": "Organization id",
+     "type": "text",
+     "description": "ID of the organization the record belongs to."
+    },
+    {
+     "name": "ownedByUserID",
+     "label": "Owned by user id",
+     "type": "text",
+     "description": "ID of the user who owns the quote. Ownership is tracked separately from the creator and can be transferred."
+    },
+    {
+     "name": "createdByUserID",
+     "label": "Created by user id",
+     "type": "text",
+     "description": "ID of the user who created the quote."
+    },
+    {
+     "name": "lastUpdatedByUserID",
+     "label": "Last updated by user id",
+     "type": "text",
+     "description": "ID of the user who last changed the quote."
+    },
+    {
+     "name": "lineItems",
+     "label": "Line items",
+     "type": "json",
+     "description": "The quote's line items: loose items or configured products, with their prices."
+    },
+    {
+     "name": "items",
+     "label": "Items",
+     "type": "json",
+     "description": "The items that make up the quote."
+    },
+    {
+     "name": "history",
+     "label": "History",
+     "type": "json",
+     "description": "The change history of the quote."
+    }
+   ]
+  },
+  {
+   "name": "get_quote_status_history",
+   "label": "Quote status change",
+   "description": "A recorded change to the status of a quote.",
+   "fields": [
+    {
+     "name": "auditID",
+     "label": "Quote status change identifier",
+     "type": "text",
+     "description": "Unique identifier of this status change record.",
+     "identifier": true,
+     "recommended": true
+    },
+    {
+     "name": "primaryKeyID",
+     "label": "Quote",
+     "type": "text",
+     "description": "ID of the quote whose status changed (its salesQuoteID).",
+     "recommended": true
+    },
+    {
+     "name": "oldValue",
+     "label": "Old value",
+     "type": "text",
+     "description": "The quote's status before the change.",
+     "recommended": true
+    },
+    {
+     "name": "newValue",
+     "label": "New value",
+     "type": "text",
+     "description": "The quote's status after the change.",
+     "recommended": true
+    },
+    {
+     "name": "createdByUserID",
+     "label": "Created by user  number",
+     "type": "text",
+     "description": "ID of the user or system that made the change.",
+     "recommended": true
+    },
+    {
+     "name": "createdUTC",
+     "label": "Created on",
+     "type": "datetime",
+     "description": "When the status changed (UTC).",
+     "recommended": true
+    },
+    {
+     "name": "entity",
+     "label": "Entity",
+     "type": "text",
+     "description": "The kind of record the change was made on."
+    },
+    {
+     "name": "property",
+     "label": "Property",
+     "type": "text",
+     "description": "The property that changed; for this object it is the quote's status."
+    },
+    {
+     "name": "actorType",
+     "label": "Actor type",
+     "type": "integer",
+     "description": "A code for the kind of actor that made the change."
+    }
+   ]
+  },
+  {
+   "name": "list_sales_orders",
+   "label": "Sales order",
+   "description": "A customer order confirmed from a quote.",
+   "fields": [
+    {
+     "name": "salesOrderID",
+     "label": "Sales order identifier",
+     "type": "text",
+     "description": "Unique identifier of the sales order. This is not the display number; the number is in 'number'.",
+     "identifier": true,
+     "recommended": true
+    },
+    {
+     "name": "number",
+     "label": "Number",
+     "type": "text",
+     "description": "The order's display number.",
+     "recommended": true
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "type": "text",
+     "description": "Status of the order: DRAFT (open for editing; no production orders yet), RELEASED (sent to production), ON HOLD (paused, not cancelled), PARTIALLY SHIPPED, SHIPPED, FINISHED (workflow closed), or CANCELLED.",
+     "recommended": true
+    },
+    {
+     "name": "salesQuoteID",
+     "label": "Quote",
+     "type": "text",
+     "description": "ID of the quote the order was created from.",
+     "recommended": true
+    },
+    {
+     "name": "currencyID",
+     "label": "Currency  number",
+     "type": "text",
+     "description": "ID of the currency the order is in.",
+     "recommended": true
+    },
+    {
+     "name": "confirmedDate",
+     "label": "Confirmed date",
+     "type": "datetime",
+     "description": "The date the order was confirmed.",
+     "recommended": true
+    },
+    {
+     "name": "requestedDate",
+     "label": "Requested date",
+     "type": "datetime",
+     "description": "The date the customer asked for the order to be delivered.",
+     "recommended": true
+    },
+    {
+     "name": "createdUTC",
+     "label": "Created on",
+     "type": "datetime",
+     "description": "When the order was created (UTC).",
+     "recommended": true
+    },
+    {
+     "name": "description",
+     "label": "Description",
+     "type": "text",
+     "description": "A free-text description of the order."
+    },
+    {
+     "name": "billTo",
+     "label": "Bill to",
+     "type": "json",
+     "description": "The customer's bill-to details recorded on the order."
+    },
+    {
+     "name": "discountPercent",
+     "label": "Discount percent",
+     "type": "decimal",
+     "description": "The percentage discount applied to the order."
+    },
+    {
+     "name": "daysElapsed",
+     "label": "Days elapsed",
+     "type": "decimal",
+     "description": "The number of days that have passed on the order, used to track delivery performance against its SLA."
+    },
+    {
+     "name": "slaLastEvaluatedUTC",
+     "label": "Sla last evaluated utc",
+     "type": "datetime",
+     "description": "When the order's SLA progress was last calculated."
+    },
+    {
+     "name": "teamID",
+     "label": "Team id",
+     "type": "text",
+     "description": "ID of the team the order belongs to."
+    },
+    {
+     "name": "instanceID",
+     "label": "Instance id",
+     "type": "text",
+     "description": "ID of the Velosity instance (tenant) the record belongs to."
+    },
+    {
+     "name": "organizationID",
+     "label": "Organization id",
+     "type": "text",
+     "description": "ID of the organization the record belongs to."
+    },
+    {
+     "name": "ownedByUserID",
+     "label": "Owned by user id",
+     "type": "text",
+     "description": "ID of the user who owns the order. Ownership is tracked separately from the creator and can be transferred."
+    },
+    {
+     "name": "createdByUserID",
+     "label": "Created by user id",
+     "type": "text",
+     "description": "ID of the user who created the order."
+    },
+    {
+     "name": "lastUpdatedByUserID",
+     "label": "Last updated by user id",
+     "type": "text",
+     "description": "ID of the user who last changed the order."
+    },
+    {
+     "name": "lastUpdatedUTC",
+     "label": "Last updated utc",
+     "type": "datetime",
+     "description": "When the order was last changed (UTC)."
+    },
+    {
+     "name": "lineItems",
+     "label": "Line items",
+     "type": "json",
+     "description": "The order's line items."
+    },
+    {
+     "name": "items",
+     "label": "Items",
+     "type": "json",
+     "description": "The items that make up the order."
+    }
+   ]
+  },
+  {
+   "name": "list_opportunities",
+   "label": "Opportunity",
+   "description": "A potential sale being tracked.",
+   "fields": [
+    {
+     "name": "opportunityID",
+     "label": "Opportunity identifier",
+     "type": "text",
+     "description": "Unique identifier of the opportunity in the Velosity sales funnel.",
+     "identifier": true,
+     "recommended": true
+    },
+    {
+     "name": "number",
+     "label": "Number",
+     "type": "text",
+     "description": "The opportunity's display number.",
+     "recommended": true
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "type": "text",
+     "description": "A short title for the opportunity.",
+     "recommended": true
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "type": "integer",
+     "description": "The opportunity's stage in the sales funnel, as a number from 0 to 7. Stages move automatically as a linked quote progresses.",
+     "recommended": true
+    },
+    {
+     "name": "customerID",
+     "label": "Customer",
+     "type": "text",
+     "description": "ID of the customer the opportunity is with. It can be empty while the opportunity is still being qualified.",
+     "recommended": true
+    },
+    {
+     "name": "salesQuoteID",
+     "label": "Quote",
+     "type": "text",
+     "description": "ID of the sales quote linked to the opportunity. Once a quote is linked, the opportunity's revenue follows the quote.",
+     "recommended": true
+    },
+    {
+     "name": "probabilityOfWinning",
+     "label": "Chance of winning",
+     "type": "integer",
+     "description": "The estimated probability of winning the opportunity, as a whole number (Velosity calls it PWIN).",
+     "recommended": true
+    },
+    {
+     "name": "estimatedRevenue",
+     "label": "Estimated revenue",
+     "type": "decimal",
+     "description": "The revenue the opportunity is expected to bring in.",
+     "recommended": true
+    },
+    {
+     "name": "expectedBookingDateUTC",
+     "label": "Expected booking date",
+     "type": "datetime",
+     "description": "The date the opportunity is expected to be won and booked.",
+     "recommended": true
+    },
+    {
+     "name": "createdUTC",
+     "label": "Created on",
+     "type": "datetime",
+     "description": "When the opportunity was created (UTC).",
+     "recommended": true
+    },
+    {
+     "name": "description",
+     "label": "Description",
+     "type": "text",
+     "description": "A free-text description of the opportunity."
+    },
+    {
+     "name": "contactName",
+     "label": "Contact name",
+     "type": "text",
+     "description": "The name of the contact person for the opportunity."
+    },
+    {
+     "name": "contactEmail",
+     "label": "Contact email",
+     "type": "text",
+     "description": "The email address of the contact person for the opportunity."
+    },
+    {
+     "name": "contactMobile",
+     "label": "Contact mobile",
+     "type": "text",
+     "description": "The mobile phone number of the contact person for the opportunity."
+    },
+    {
+     "name": "url",
+     "label": "Url",
+     "type": "text",
+     "description": "A web address related to the opportunity."
+    },
+    {
+     "name": "industryDescription",
+     "label": "Industry description",
+     "type": "text",
+     "description": "The industry the prospect works in."
+    },
+    {
+     "name": "createdByUserID",
+     "label": "Created by user id",
+     "type": "text",
+     "description": "ID of the user who created the opportunity."
+    },
+    {
+     "name": "lastUpdatedByUserID",
+     "label": "Last updated by user id",
+     "type": "text",
+     "description": "ID of the user who last changed the opportunity."
+    },
+    {
+     "name": "lastUpdatedUTC",
+     "label": "Last updated utc",
+     "type": "datetime",
+     "description": "When the opportunity was last changed (UTC)."
+    }
+   ]
+  },
+  {
+   "name": "list_invoices",
+   "label": "Invoice",
+   "description": "A request for payment for a customer order.",
+   "fields": [
+    {
+     "name": "invoiceID",
+     "label": "Invoice identifier",
+     "type": "text",
+     "description": "Unique identifier of the invoice in Velosity.",
+     "identifier": true,
+     "recommended": true
+    },
+    {
+     "name": "number",
+     "label": "Number",
+     "type": "text",
+     "description": "The invoice's display number.",
+     "recommended": true
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "type": "text",
+     "description": "The status of the invoice.",
+     "recommended": true
+    },
+    {
+     "name": "customerID",
+     "label": "Customer",
+     "type": "text",
+     "description": "ID of the customer being invoiced.",
+     "recommended": true
+    },
+    {
+     "name": "salesOrderID",
+     "label": "Sales order",
+     "type": "text",
+     "description": "ID of the sales order the invoice is for.",
+     "recommended": true
+    },
+    {
+     "name": "currencyID",
+     "label": "Currency  number",
+     "type": "text",
+     "description": "ID of the currency the invoice is in.",
+     "recommended": true
+    },
+    {
+     "name": "dueUTC",
+     "label": "Due",
+     "type": "datetime",
+     "description": "The date the invoice payment is due.",
+     "recommended": true
+    },
+    {
+     "name": "paidUTC",
+     "label": "Paid",
+     "type": "datetime",
+     "description": "The date the invoice was paid. Empty while it is unpaid.",
+     "recommended": true
+    }
+   ]
+  },
+  {
+   "name": "list_production_orders",
+   "label": "Production order",
+   "description": "Work planned to fulfil a sales order.",
+   "fields": [
+    {
+     "name": "productionOrderID",
+     "label": "Production order identifier",
+     "type": "text",
+     "description": "Unique identifier of the production order in Velosity.",
+     "identifier": true,
+     "recommended": true
+    },
+    {
+     "name": "number",
+     "label": "Number",
+     "type": "text",
+     "description": "The production order's display number.",
+     "recommended": true
+    },
+    {
+     "name": "statusText",
+     "label": "Status text",
+     "type": "text",
+     "description": "Status of the production order: PLANNED, RELEASED, WIP (work in progress), COMPLETED, or ON HOLD.",
+     "recommended": true
+    },
+    {
+     "name": "salesOrderID",
+     "label": "Sales order",
+     "type": "text",
+     "description": "ID of the sales order the work is for. Each production order covers one line item of a sales order.",
+     "recommended": true
+    },
+    {
+     "name": "quantity",
+     "label": "Quantity",
+     "type": "decimal",
+     "description": "The quantity to produce.",
+     "recommended": true
+    },
+    {
+     "name": "plannedStartUTC",
+     "label": "Planned start",
+     "type": "datetime",
+     "description": "When production is planned to start. Editing it makes the schedule recalculate dates.",
+     "recommended": true
+    },
+    {
+     "name": "plannedCompletionUTC",
+     "label": "Planned completion",
+     "type": "datetime",
+     "description": "When production is planned to finish, from the schedule.",
+     "recommended": true
+    }
+   ]
+  },
+  {
+   "name": "list_products",
+   "label": "Product",
+   "description": "An item or service offered for sale.",
+   "fields": [
+    {
+     "name": "productID",
+     "label": "Product identifier",
+     "type": "text",
+     "description": "Unique identifier of the product in Velosity.",
+     "identifier": true,
+     "recommended": true
+    },
+    {
+     "name": "name",
+     "label": "Name",
+     "type": "text",
+     "description": "The product's name.",
+     "recommended": true
+    },
+    {
+     "name": "versionLabel",
+     "label": "Version label",
+     "type": "text",
+     "description": "The product's version label.",
+     "recommended": true
+    },
+    {
+     "name": "familyID",
+     "label": "Product family",
+     "type": "text",
+     "description": "ID of the product family the product belongs to.",
+     "recommended": true
+    },
+    {
+     "name": "isActive",
+     "label": "Active",
+     "type": "text",
+     "description": "Whether the product is active. New products start inactive so an unfinished setup is not offered to users.",
+     "recommended": true
+    },
+    {
+     "name": "standardLeadTimeDays",
+     "label": "Standard lead time (days)",
+     "type": "integer",
+     "description": "The product's standard lead time in days.",
+     "recommended": true
+    },
+    {
+     "name": "productName",
+     "label": "Product name",
+     "type": "text",
+     "description": "The product's name as stored on the product record."
+    },
+    {
+     "name": "allowSalesQuotes",
+     "label": "Allow sales quotes",
+     "type": "text",
+     "description": "Whether the product can be added to sales quotes."
+    },
+    {
+     "name": "allowSalesOrders",
+     "label": "Allow sales orders",
+     "type": "text",
+     "description": "Whether the product can be added to sales orders."
+    },
+    {
+     "name": "allowTroubleReports",
+     "label": "Allow trouble reports",
+     "type": "text",
+     "description": "Whether trouble reports can be raised against the product."
+    },
+    {
+     "name": "serializationRequired",
+     "label": "Serialization required",
+     "type": "text",
+     "description": "Whether each unit of the product must be tracked by serial number."
+    },
+    {
+     "name": "showSmartQuoteProdOrder",
+     "label": "Show smart quote prod order",
+     "type": "text",
+     "description": "Whether the product's production order is shown in Smart Quote."
+    },
+    {
+     "name": "showPriceSummary",
+     "label": "Show price summary",
+     "type": "text",
+     "description": "Whether a price summary is shown when the product is configured."
+    },
+    {
+     "name": "storeVisible",
+     "label": "Store visible",
+     "type": "text",
+     "description": "Whether the product is visible in the Velosity web store."
+    },
+    {
+     "name": "storeShowPricing",
+     "label": "Store show pricing",
+     "type": "text",
+     "description": "Whether prices are shown for the product in the web store."
+    },
+    {
+     "name": "diagnosticTreeID",
+     "label": "Diagnostic tree id",
+     "type": "text",
+     "description": "ID of the diagnostic tree used to troubleshoot the product."
+    },
+    {
+     "name": "warrantyDays",
+     "label": "Warranty days",
+     "type": "integer",
+     "description": "The length of the product's warranty in days."
+    },
+    {
+     "name": "maxDaysAllowed",
+     "label": "Max days allowed",
+     "type": "integer",
+     "description": "The maximum number of days allowed for the product, as configured in Velosity."
+    },
+    {
+     "name": "pricingComponents",
+     "label": "Pricing components",
+     "type": "json",
+     "description": "The cost and price components the product's price is built from."
+    },
+    {
+     "name": "createdByUserID",
+     "label": "Created by user id",
+     "type": "text",
+     "description": "ID of the user who created the product."
+    },
+    {
+     "name": "createdUTC",
+     "label": "Created utc",
+     "type": "datetime",
+     "description": "When the product was created (UTC)."
+    },
+    {
+     "name": "lastUpdatedByUserID",
+     "label": "Last updated by user id",
+     "type": "text",
+     "description": "ID of the user who last changed the product."
+    },
+    {
+     "name": "lastUpdatedUTC",
+     "label": "Last updated utc",
+     "type": "datetime",
+     "description": "When the product was last changed (UTC)."
+    }
+   ]
+  },
+  {
+   "name": "list_product_families",
+   "label": "Product family",
+   "description": "A group of related products.",
+   "fields": [
+    {
+     "name": "familyID",
+     "label": "Product family identifier",
+     "type": "text",
+     "description": "Unique identifier of the product family in Velosity.",
+     "identifier": true,
+     "recommended": true
+    },
+    {
+     "name": "name",
+     "label": "Name",
+     "type": "text",
+     "description": "The product family's name.",
+     "recommended": true
+    },
+    {
+     "name": "isActive",
+     "label": "Active",
+     "type": "text",
+     "description": "Whether the product family is active.",
+     "recommended": true
+    },
+    {
+     "name": "sortOrder",
+     "label": "Sort order",
+     "type": "integer",
+     "description": "The position of the family when product families are listed."
+    },
+    {
+     "name": "createdByUserID",
+     "label": "Created by user id",
+     "type": "text",
+     "description": "ID of the user who created the product family."
+    },
+    {
+     "name": "createdUTC",
+     "label": "Created utc",
+     "type": "datetime",
+     "description": "When the product family was created (UTC)."
+    },
+    {
+     "name": "lastUpdatedByUserID",
+     "label": "Last updated by user id",
+     "type": "text",
+     "description": "ID of the user who last changed the product family."
+    },
+    {
+     "name": "lastUpdatedUTC",
+     "label": "Last updated utc",
+     "type": "datetime",
+     "description": "When the product family was last changed (UTC)."
+    }
+   ]
+  }
+ ],
+ "references": [
+  {
+   "from": "get_quote_status_history",
+   "name": "belongs to",
+   "target": "list_quotes",
+   "fields": [
+    "primaryKeyID"
+   ],
+   "target_fields": [
+    "salesQuoteID"
+   ]
+  }
+ ]
+}

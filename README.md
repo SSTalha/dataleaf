@@ -4,7 +4,7 @@ A Go service for reading selected fields from source systems. It streams row bat
 
 ## Run locally
 
-Use Go 1.26 or later. Set `DATALEAF_TOKEN` to a random service token and run `go run ./cmd/dataleaf`. The default address is `127.0.0.1:8081`. Set `DATALEAF_ADDR` to change it.
+Use Go 1.26 or later and run `go run .`. On a loopback address no token is needed; otherwise set `DATALEAF_TOKEN` to a random service token. The default address is `127.0.0.1:8081`. Set `DATALEAF_ADDR` to change it, and `DATALEAF_LOG_LEVEL=debug` to log the underlying source errors while troubleshooting.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -49,6 +49,20 @@ The response streams newline-delimited JSON. A read succeeds only when it delive
 {"type":"page","page":{"rows":[],"complete":true,"projection_at_source":true}}
 ```
 
+## Other operations
+
+All operations use the same bearer token and return the errors listed below. Credentials follow the same field names as `/v1/read`.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /v1/test` | Check that the credentials work and the source is reachable. Returns `{"ok": true}`. |
+| `POST /v1/describe` | List the source's resources. Resources named in `resources` (or, when empty, the connector's recommended set) are described in full: fields with types, identifiers, unique keys, declared references and how the resource can be re-read (`sync`: `full`, `watermark` or `change_feed`). |
+| `POST /v1/lookup` | Find records by key without reading a resource: send `resource`, `keys` (field names) and up to 200 `values` tuples. Each tuple gets a `count` and whether it is `exact`, and up to three matching records are returned as evidence. |
+
+`/v1/read` also accepts `limit` to return only the first rows. The stream then ends with a complete page marked `"truncated": true` when the source had more, and carries no checkpoint. Use it for samples.
+
+A connector that does not support an operation answers HTTP 501.
+
 ## Errors
 
 Failures before streaming use these HTTP statuses. After streaming starts, the same status arrives in a final `error` frame.
@@ -57,6 +71,7 @@ Failures before streaming use these HTTP statuses. After streaming starts, the s
 |---|---|
 | 400 | Malformed request JSON, unknown fields, or a body over 256 KiB. |
 | 401 | Missing or invalid service token. |
+| 501 | The connector does not support that operation (`test`, `describe` or `lookup`). |
 | 404 | `connector unavailable`: unknown connector ID, or one that is disabled. `sap_s4hana` answers 404 unless `DATALEAF_ENABLE_SAP_S4HANA=true`. |
 | 409 | The checkpoint expired. Start a fresh baseline. |
 | 422 | Invalid request, or the source refused it: `source rejected the credentials` (source 401), `source denied access: check scopes or permissions` (403), `source object or endpoint was not found` (404), `source rejected the request: check the selected fields` (400), or `source cannot limit the response to the selected fields` (strict projection). |

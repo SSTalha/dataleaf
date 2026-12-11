@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 type connection struct {
@@ -21,22 +21,22 @@ type connection struct {
 }
 
 // makePlan decides between a full and a watermark read and validates the checkpoint.
-func makePlan(request dataleaf.Request, mode string, spec object, started time.Time) (plan, error) {
+func makePlan(request core.Request, mode string, spec object, started time.Time) (plan, error) {
 	for _, name := range request.Fields {
 		if _, ok := spec.columns[name]; !ok {
-			return plan{}, fmt.Errorf("%w: linear object does not expose one or more selected fields", dataleaf.ErrInvalidRequest)
+			return plan{}, fmt.Errorf("%w: linear object does not expose one or more selected fields", core.ErrInvalidRequest)
 		}
 	}
 	_, hasModified := spec.columns[modified]
 	p := plan{fields: slices.Clone(request.Fields), incremental: mode != "full" && spec.args["filter"] != "" && hasModified}
 	if !p.incremental {
 		if len(request.Checkpoint) != 0 || mode == "incremental" {
-			return plan{}, fmt.Errorf("%w: linear object does not support incremental reads", dataleaf.ErrInvalidRequest)
+			return plan{}, fmt.Errorf("%w: linear object does not support incremental reads", core.ErrInvalidRequest)
 		}
 		return p, nil
 	}
 	if request.Key != "" && request.Key != "id" {
-		return plan{}, fmt.Errorf("%w: linear incremental reads require the id key", dataleaf.ErrInvalidRequest)
+		return plan{}, fmt.Errorf("%w: linear incremental reads require the id key", core.ErrInvalidRequest)
 	}
 	var err error
 	if p.last, p.hash, err = crm.Watermark(request.Checkpoint, format, request.Fields, started, 0); err != nil {
@@ -48,17 +48,23 @@ func makePlan(request dataleaf.Request, mode string, spec object, started time.T
 	return p, nil
 }
 
-// buildQuery returns the GraphQL document and its initial variables.
-func buildQuery(resource string, spec object, p plan) (string, map[string]any) {
-	selections := make([]string, 0, len(p.fields))
-	for _, name := range p.fields {
-		column := spec.columns[name] // every name was checked by makePlan
+// selectionsOf is the GraphQL selection for each column; every name must be a known column.
+func selectionsOf(spec object, names []string) []string {
+	selections := make([]string, 0, len(names))
+	for _, name := range names {
+		column := spec.columns[name]
 		selection := column.field
 		if column.reference {
 			selection += " { id }"
 		}
 		selections = append(selections, selection)
 	}
+	return selections
+}
+
+// buildQuery returns the GraphQL document and its initial variables.
+func buildQuery(resource string, spec object, p plan) (string, map[string]any) {
+	selections := selectionsOf(spec, p.fields)
 	declared, used := "$first: Int!, $after: String", "first: $first, after: $after"
 	vars := map[string]any{"first": pageSize, "after": nil}
 	if !p.last.IsZero() {
@@ -79,7 +85,7 @@ func buildQuery(resource string, spec object, p plan) (string, map[string]any) {
 // scan is everything the page loop needs.
 type scan struct {
 	token   string
-	request dataleaf.Request
+	request core.Request
 	spec    object
 	plan    plan
 	query   string
@@ -87,8 +93,10 @@ type scan struct {
 }
 
 // flatten turns reference objects into their id under the "<name>Id" key.
-func (s scan) flatten(row map[string]any) {
-	for key, column := range s.spec.columns {
+func (s scan) flatten(row map[string]any) { s.spec.flatten(row) }
+
+func (o object) flatten(row map[string]any) {
+	for key, column := range o.columns {
 		if column.reference {
 			if ref, ok := row[column.field].(map[string]any); ok {
 				row[key] = ref["id"]

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -71,9 +71,9 @@ func JSON(client *http.Client, request *http.Request, destination any, maxBytes 
 }
 
 // RequireFull rejects checkpoints and incremental modes for full-refresh readers.
-func RequireFull(r dataleaf.Request) error {
+func RequireFull(r core.Request) error {
 	if mode := r.Options["mode"]; len(r.Checkpoint) != 0 || (mode != "" && mode != "full") {
-		return fmt.Errorf("%w: this source supports full reads only", dataleaf.ErrInvalidRequest)
+		return fmt.Errorf("%w: this source supports full reads only", core.ErrInvalidRequest)
 	}
 	return nil
 }

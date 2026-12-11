@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 )
 
 const deletedRetention = 14 * 24 * time.Hour // Salesforce keeps deleted records this long
@@ -48,7 +48,7 @@ func (t *tracker) addDeleted(row map[string]any) error {
 	return t.output.Delete(id)
 }
 
-func (s *session) readIncremental(ctx context.Context, request dataleaf.Request, output *crm.Batch, canDelete bool) error {
+func (s *session) readIncremental(ctx context.Context, request core.Request, output *crm.Batch, canDelete bool) error {
 	if err := crm.RequireKey(request, "Id"); err != nil {
 		return err
 	}

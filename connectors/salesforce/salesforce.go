@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/SSTalha/dataleaf"
 	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -31,7 +31,7 @@ var (
 
 type reader struct{ client *http.Client }
 
-func New(client *http.Client) dataleaf.Reader {
+func New(client *http.Client) core.Reader {
 	return &reader{client: upstream.Client(client)}
 }
 
@@ -50,20 +50,49 @@ func projected(output *crm.Batch, fields []string) func(map[string]any) error {
 	return func(row map[string]any) error { return output.Add(crm.Project(row, fields)) }
 }
 
-func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(dataleaf.Page) error) error {
+// session validates the saved credentials and prepares a sign-in.
+func (r *reader) session(credentials map[string]string) (*session, error) {
+	host := instanceHost(credentials["instance_url"])
+	id, secret := credentials["client_id"], strings.TrimSpace(credentials["client_secret"])
+	if !hostPattern.MatchString(host) || !appPattern.MatchString(id) || secret == "" {
+		return nil, fmt.Errorf("%w: Salesforce needs a My Domain URL and valid app credentials", core.ErrInvalidRequest)
+	}
+	return &session{client: r.client, host: "https://" + host, id: id, secret: secret}, nil
+}
+
+// readOptions maps the Sync.Mode name Describe reports ("watermark") to the tracking read, and reads
+// in full when no mode, key or checkpoint was given (a sample has no identifier to track by).
+func readOptions(request core.Request) map[string]string {
+	mode := request.Options["mode"]
+	switch {
+	case mode == core.SyncWatermark:
+		mode = "incremental"
+	case mode == "" && request.Key == "" && len(request.Checkpoint) == 0:
+		mode = "full"
+	default:
+		return request.Options
+	}
+	out := map[string]string{}
+	for k, v := range request.Options {
+		out[k] = v
+	}
+	out["mode"] = mode
+	return out
+}
+
+func (r *reader) Read(ctx context.Context, request core.Request, emit func(core.Page) error) error {
 	if err := crm.Validate(&request, namePattern, namePattern); err != nil {
 		return err
 	}
-	host := instanceHost(request.Credentials["instance_url"])
-	id, secret := request.Credentials["client_id"], strings.TrimSpace(request.Credentials["client_secret"])
-	if !hostPattern.MatchString(host) || !appPattern.MatchString(id) || secret == "" {
-		return fmt.Errorf("%w: Salesforce needs a My Domain URL and valid app credentials", dataleaf.ErrInvalidRequest)
+	s, err := r.session(request.Credentials)
+	if err != nil {
+		return err
 	}
+	request.Options = readOptions(request)
 	mode, err := crm.Mode(request)
 	if err != nil {
 		return err
 	}
-	s := &session{client: r.client, host: "https://" + host, id: id, secret: secret}
 	output := crm.NewBatch(request.BatchSize, emit)
 	if mode == "full" {
 		return s.readFull(ctx, request, output)
@@ -74,14 +103,14 @@ func (r *reader) Read(ctx context.Context, request dataleaf.Request, emit func(d
 	}
 	if !canModify {
 		if len(request.Checkpoint) != 0 || mode == "incremental" {
-			return fmt.Errorf("%w: Salesforce object does not support incremental reads", dataleaf.ErrInvalidRequest)
+			return fmt.Errorf("%w: Salesforce object does not support incremental reads", core.ErrInvalidRequest)
 		}
 		return s.readFull(ctx, request, output)
 	}
 	return s.readIncremental(ctx, request, output, canDelete)
 }
 
-func (s *session) readFull(ctx context.Context, request dataleaf.Request, output *crm.Batch) error {
+func (s *session) readFull(ctx context.Context, request core.Request, output *crm.Batch) error {
 	if err := s.query(ctx, selectRows(request.Resource, request.Fields), false, projected(output, request.Fields)); err != nil {
 		return err
 	}

@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
@@ -18,7 +18,7 @@ const (
 	maxPages   = 100_000
 )
 
-func (r *reader) pages(ctx context.Context, t target, request dataleaf.Request, spec entity, fields []string, emit func(dataleaf.Page) error) error {
+func (r *reader) pages(ctx context.Context, t target, request core.Request, spec entity, fields []string, emit func(core.Page) error) error {
 	params := url.Values{"$format": {"json"}, "$select": {strings.Join(fields, ",")}}
 	if spec.pageable {
 		params.Set("$top", strconv.Itoa(windowSize))
@@ -50,7 +50,7 @@ func (r *reader) pages(ctx context.Context, t target, request dataleaf.Request, 
 			rows[i] = record(row, request.Fields, spec)
 		}
 		for chunk := range slices.Chunk(rows, request.BatchSize) {
-			if err := emit(dataleaf.Page{Rows: chunk, ProjectionAtSource: true}); err != nil {
+			if err := emit(core.Page{Rows: chunk, ProjectionAtSource: true}); err != nil {
 				return err
 			}
 		}
@@ -59,7 +59,7 @@ func (r *reader) pages(ctx context.Context, t target, request dataleaf.Request, 
 			continue
 		}
 		if !spec.pageable || window < windowSize {
-			return emit(dataleaf.Page{Complete: true, ProjectionAtSource: true})
+			return emit(core.Page{Complete: true, ProjectionAtSource: true})
 		}
 		offset += window
 		window = 0

@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/core"
 	mssql "github.com/microsoft/go-mssqldb"
 )
 
 // scanBatches streams rows as pages of req.BatchSize and a final complete page.
-func scanBatches(ctx context.Context, rows *sql.Rows, req dataleaf.Request, emit func(dataleaf.Page) error) error {
+func scanBatches(ctx context.Context, rows *sql.Rows, req core.Request, emit func(core.Page) error) error {
 	types, err := rows.ColumnTypes()
 	if err != nil || len(types) != len(req.Fields) {
 		return errors.New("database response does not match the selected fields")
@@ -38,7 +38,7 @@ func scanBatches(ctx context.Context, rows *sql.Rows, req dataleaf.Request, emit
 		}
 		batch = append(batch, row)
 		if len(batch) == req.BatchSize {
-			if err := emit(dataleaf.Page{Rows: batch, ProjectionAtSource: true}); err != nil {
+			if err := emit(core.Page{Rows: batch, ProjectionAtSource: true}); err != nil {
 				return err
 			}
 			batch = make([]map[string]any, 0, req.BatchSize)
@@ -47,7 +47,7 @@ func scanBatches(ctx context.Context, rows *sql.Rows, req dataleaf.Request, emit
 	if rows.Err() != nil {
 		return safeError(ctx, "database read ended before completion")
 	}
-	return emit(dataleaf.Page{Rows: batch, Complete: true, ProjectionAtSource: true})
+	return emit(core.Page{Rows: batch, Complete: true, ProjectionAtSource: true})
 }
 
 func buildRow(fields []string, values []any, databaseTypes []string) (map[string]any, error) {
