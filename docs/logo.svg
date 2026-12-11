@@ -1,49 +1,69 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" width="640" height="270" role="img" aria-label="Dataleaf">
   <title>Dataleaf</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#06061a"/>
-      <stop offset=".55" stop-color="#0a0a6e"/>
-      <stop offset="1" stop-color="#0000b4"/>
-    </linearGradient>
-    <radialGradient id="fade" cx="320" cy="30" r="300" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff" stop-opacity=".5"/>
-      <stop offset=".55" stop-color="#fff" stop-opacity=".2"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    <!-- line-screen halftone: scan lines that drift one row per cycle, shown where noise patches are dense -->
+    <pattern id="lines" width="8" height="5" patternUnits="userSpaceOnUse">
+      <rect width="8" height="1.5" fill="#6f76d6"/>
+      <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="0 5" dur="3.5s" repeatCount="indefinite"/>
+    </pattern>
+    <pattern id="linesD" width="8" height="5" patternUnits="userSpaceOnUse">
+      <rect width="8" height="1.2" fill="#3a41b8"/>
+      <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="0 5" dur="3.5s" repeatCount="indefinite"/>
+    </pattern>
+    <pattern id="linesB" width="8" height="5" patternUnits="userSpaceOnUse">
+      <rect width="5.2" height="2.6" fill="#a3a9f0"/>
+      <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="0 5" dur="3.5s" repeatCount="indefinite"/>
+    </pattern>
+    <filter id="patchA" x="0" y="0" width="640" height="270" filterUnits="userSpaceOnUse">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.022" numOctaves="3" seed="11"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  8 0 0 0 -4.1"/>
+    </filter>
+    <filter id="patchB" x="0" y="0" width="640" height="270" filterUnits="userSpaceOnUse">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.022" numOctaves="3" seed="11"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  10 0 0 0 -6.1"/>
+    </filter>
+    <radialGradient id="quiet" gradientUnits="userSpaceOnUse" cx="320" cy="160" r="190" gradientTransform="translate(320 160) scale(1.7 .62) translate(-320 -160)">
+      <stop offset="0" stop-color="#000" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="fade2" cx="320" cy="90" r="360" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff" stop-opacity=".5"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    </radialGradient>
-    <mask id="m1"><rect width="640" height="270" fill="url(#fade)"/></mask>
-    <mask id="m2"><rect width="640" height="270" fill="url(#fade2)"/></mask>
-    <!-- halftone lattices; the main one drifts one cell per cycle so the loop is seamless -->
-    <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse">
-      <circle cx="4" cy="4" r="2.5" fill="#9aa5ff"/>
-      <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="0 8" dur="4s" repeatCount="indefinite"/>
-    </pattern>
-    <pattern id="dots2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="translate(4 4)">
-      <circle cx="4" cy="4" r="1.3" fill="#7f8bff"/>
-    </pattern>
-    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
-      <rect width="4" height="1.2" fill="#000" opacity=".22"/>
-    </pattern>
+    <g id="hush" fill="#000">
+      <rect x="26" y="22" width="190" height="26" rx="4" opacity=".92"/>
+      <rect x="418" y="22" width="196" height="26" rx="4" opacity=".92"/>
+      <rect x="86" y="230" width="400" height="34" rx="4" opacity=".92"/>
+    </g>
+    <mask id="mD">
+      <rect width="640" height="270" fill="#fff"/>
+      <rect width="640" height="270" fill="url(#quiet)"/>
+      <use href="#hush"/>
+    </mask>
+    <mask id="mA">
+      <rect width="640" height="270" fill="#000"/>
+      <rect width="640" height="270" fill="#fff" filter="url(#patchA)"/>
+      <rect width="640" height="270" fill="url(#quiet)"/>
+      <use href="#hush"/>
+    </mask>
+    <mask id="mB">
+      <rect width="640" height="270" fill="#000"/>
+      <rect width="640" height="270" fill="#fff" filter="url(#patchB)"/>
+      <rect width="640" height="270" fill="url(#quiet)"/>
+      <use href="#hush"/>
+    </mask>
     <filter id="glow" x="-10%" y="-20%" width="120%" height="140%">
       <feGaussianBlur stdDeviation="1.1" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <linearGradient id="leafG" gradientUnits="userSpaceOnUse" x1="0" y1="84" x2="0" y2="0">
+    <linearGradient id="leafG" gradientUnits="userSpaceOnUse" x1="0" y1="86" x2="0" y2="0">
       <stop offset="0" stop-color="#0f8f7a"/>
       <stop offset="1" stop-color="#4fc98f"/>
     </linearGradient>
-    <clipPath id="leafClip"><path d="M26 0 C50 20 44 62 16 84 C-6 58 -4 20 26 0 Z"/></clipPath>
+    <clipPath id="leafClip"><path d="M24 0 C49 18 44 62 15 86 C-9 60 -6 20 24 0 Z"/></clipPath>
     <clipPath id="card"><rect width="640" height="270" rx="14"/></clipPath>
   </defs>
   <style>
     .cap    { font: 600 11px ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 3px; fill: #8b93ff; }
     .tag    { font: 500 12px ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 2.4px; fill: #aab2ff; }
-    .ltr    { fill: none; stroke: #f4f5ff; stroke-width: 11; stroke-linejoin: round; stroke-linecap: butt; }
-    .leaf   { stroke: #3fb584; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+    .ltr    { fill: none; stroke: #f4f5ff; stroke-width: 10; stroke-linejoin: round; stroke-linecap: butt; }
+    .leaf   { stroke: #3fb584; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
     .bit    { fill: #f4f5ff; animation: blink 2.6s steps(1) infinite; }
     .word   { animation: hum 6s linear infinite; }
     .sweep  { animation: scan 5s linear infinite; }
@@ -56,11 +76,12 @@
   </style>
 
   <g clip-path="url(#card)">
-    <rect width="640" height="270" fill="url(#bg)"/>
+    <rect width="640" height="270" fill="#0a0a9c"/>
 
     <!-- halftone field -->
-    <rect width="640" height="270" fill="url(#dots)" mask="url(#m1)"/>
-    <rect width="640" height="270" fill="url(#dots2)" mask="url(#m2)"/>
+    <rect width="640" height="270" fill="url(#linesD)" mask="url(#mD)"/>
+    <rect width="640" height="270" fill="url(#lines)" mask="url(#mA)"/>
+    <rect width="640" height="270" fill="url(#linesB)" mask="url(#mB)"/>
 
     <!-- stray data bits -->
     <g>
@@ -76,32 +97,25 @@
     <text class="cap" x="34" y="36">FIELD-LEVEL</text>
     <text class="cap" x="606" y="36" text-anchor="end">STATELESS</text>
 
-    <!-- dataleaf: heavy lowercase tubes, and the leaf is the l -->
+    <!-- dataleaf: Chakra Petch Medium (SIL OFL), outlined; the leaf is the l -->
     <g class="word" filter="url(#glow)">
-      <g class="ltr">
-        <g transform="translate(99 118)"><ellipse cx="22" cy="58" rx="17" ry="20.5"/><path d="M38.5 0 V84"/></g>
-        <g transform="translate(157 118)"><ellipse cx="22" cy="58" rx="17" ry="20.5"/><path d="M38.5 32 V84"/></g>
-        <g transform="translate(215 118)"><path d="M18 12 V68 Q18 78.5 30 78.5 M4 37.5 H34"/></g>
-        <g transform="translate(267 118)"><ellipse cx="22" cy="58" rx="17" ry="20.5"/><path d="M38.5 32 V84"/></g>
-        <g transform="translate(385 118)"><path d="M5 58 H39 C39 46 32 37.5 22 37.5 C11 37.5 5 46 5 58 C5 70 11 78.5 22 78.5 C30 78.5 36 75 39 69"/></g>
-        <g transform="translate(443 118)"><ellipse cx="22" cy="58" rx="17" ry="20.5"/><path d="M38.5 32 V84"/></g>
-        <g transform="translate(501 118)"><path d="M20 84 V24 Q20 5.5 40 8 M6 37.5 H34"/></g>
-      </g>
-      <g transform="translate(328 118)">
+      <g transform="translate(70.0 119.5) scale(0.9641)">
+        <path d="M7.226890756302521 74.43697478991596V37.57983193277311L18.789915966386555 26.016806722689076H42.15686274509804L51.070028011204485 33.84593837535014V0.0H62.27170868347339V86.0H51.55182072829132V75.64145658263305L41.19327731092437 86.0H18.789915966386555ZM39.38655462184874 76.24369747899159 51.070028011204485 64.43977591036415V45.047619047619044L40.59103641456583 35.773109243697476H23.969187675070028L18.42857142857143 41.31372549019608V70.70308123249299L23.969187675070028 76.24369747899159Z M80.94117647058823 75.76190476190476V60.9467787114846L91.17927170868347 50.70868347338936H122.73669467787116V40.59103641456583L117.43697478991598 35.411764705882355H97.80392156862746L92.62464985994399 40.59103641456583V45.047619047619044H81.42296918767508V37.700280112044815L93.10644257703082 26.016806722689076H122.1344537815126L133.81792717086836 37.700280112044815V86.0H123.3389355742297V76.12324929971989L112.98039215686275 86.0H91.17927170868347ZM111.41456582633054 76.72549019607843 122.73669467787116 65.88515406162465V59.621848739495796H96.35854341736695L92.14285714285714 63.8375350140056V72.63025210084034L96.35854341736695 76.72549019607843Z M159.11204481792717 74.55742296918767V35.65266106442577H148.27170868347338V26.016806722689076H159.35294117647058V6.504201680672267H170.31372549019608V26.016806722689076H188.98319327731093V35.773109243697476H170.31372549019608V70.94397759103641L175.73389355742296 76.24369747899159H188.98319327731093V86.0H170.67507002801122Z M203.43697478991598 75.76190476190476V60.9467787114846L213.67507002801122 50.70868347338936H245.23249299719888V40.59103641456583L239.9327731092437 35.411764705882355H220.29971988795518L215.1204481792717 40.59103641456583V45.047619047619044H203.9187675070028V37.700280112044815L215.60224089635855 26.016806722689076H244.63025210084035L256.3137254901961 37.700280112044815V86.0H245.83473389355743V76.12324929971989L235.47619047619048 86.0H213.67507002801122ZM233.91036414565826 76.72549019607843 245.23249299719888 65.88515406162465V59.621848739495796H218.8543417366947L214.6386554621849 63.8375350140056V72.63025210084034L218.8543417366947 76.72549019607843Z M332.98319327731093 74.55742296918767V37.57983193277311L344.546218487395 26.016806722689076H375.98319327731093L387.546218487395 37.57983193277311V59.501400560224084H344.18487394957987V71.06442577030812L349.48459383753504 76.36414565826331H371.04481792717087L376.34453781512605 71.18487394957984V67.08963585434174H387.4257703081233V74.55742296918767L376.10364145658264 86.0H344.4257703081233ZM376.34453781512605 50.70868347338936V40.95238095238095L370.92436974789916 35.65266106442577H349.60504201680675L344.18487394957987 40.95238095238095V50.70868347338936Z M404.4089635854342 75.76190476190476V60.9467787114846L414.64705882352945 50.70868347338936H446.2044817927171V40.59103641456583L440.9047619047619 35.411764705882355H421.27170868347343L416.09243697478996 40.59103641456583V45.047619047619044H404.890756302521V37.700280112044815L416.5742296918768 26.016806722689076H445.6022408963586L457.28571428571433 37.700280112044815V86.0H446.8067226890756V76.12324929971989L436.4481792717087 86.0H414.64705882352945ZM434.8823529411765 76.72549019607843 446.2044817927171 65.88515406162465V59.621848739495796H419.8263305322129L415.6106442577031 63.8375350140056V72.63025210084034L419.8263305322129 76.72549019607843Z M482.5798319327731 35.65266106442577H471.73949579831935V26.016806722689076H482.5798319327731V13.128851540616239L493.6610644257703 2.047619047619051H512.5714285714286V11.563025210084035H498.47899159663865L493.78151260504205 16.260504201680675V26.016806722689076H512.5714285714286V35.65266106442577H493.78151260504205V86.0H482.5798319327731Z" fill="#f4f5ff"/>
+        <g transform="translate(275.8 0)">
         <g clip-path="url(#leafClip)">
           <g fill="url(#leafG)"><rect x="-12" y="0" width="72" height="3.6"/><rect x="-12" y="8" width="72" height="3.6"/><rect x="-12" y="16" width="72" height="3.6"/><rect x="-12" y="24" width="72" height="3.6"/><rect x="-12" y="32" width="72" height="3.6"/><rect x="-12" y="40" width="72" height="3.6"/><rect x="-12" y="48" width="72" height="3.6"/><rect x="-12" y="56" width="72" height="3.6"/><rect x="-12" y="64" width="72" height="3.6"/><rect x="-12" y="72" width="72" height="3.6"/><rect x="-12" y="80" width="72" height="3.6"/></g>
-          <path d="M24 6 C20 30 18 55 16 80 M19.5 58 L8 50 M19.5 58 L31 50 M21 38 L11 31 M21 38 L32 31 M23 20 L17 15 M23 20 L29 15" fill="none" stroke="#0a0a6e" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M22 6 C19 30 17 58 15 82 M18 62 L6 53 M18 62 L31 53 M20 38 L9 30 M20 38 L32 30" fill="none" stroke="#0a0a9c" stroke-width="2.6" stroke-linecap="round"/>
         </g>
-        <path class="leaf" d="M26 0 C50 20 44 62 16 84 C-6 58 -4 20 26 0 Z" fill="none"/>
-        <path class="leaf" d="M16 84 C16 90 20 92 27 91" fill="none"/>
+        <path class="leaf" d="M24 0 C49 18 44 62 15 86 C-9 60 -6 20 24 0 Z" fill="none"/>
+        <path class="leaf" d="M15 86 C15 92 19 94 26 93" fill="none"/>
+        </g>
       </g>
     </g>
 
-    <text class="tag" x="99" y="252">&gt; FETCH ONLY THE FIELDS YOU ASK FOR</text>
+    <text class="tag" x="100" y="252">&gt; FETCH ONLY THE FIELDS YOU ASK FOR</text>
     <rect class="cursor" x="455" y="242" width="8" height="12"/>
 
     <!-- CRT feel -->
-    <rect width="640" height="270" fill="url(#scan)"/>
     <rect class="sweep" width="640" height="50" fill="#aab2ff" opacity=".04"/>
   </g>
   <rect x="1.5" y="1.5" width="637" height="267" rx="13" fill="none" stroke="#4a52ff" stroke-width="2"/>
