@@ -96,7 +96,9 @@ Failures before streaming use these HTTP statuses. After streaming starts, the s
 
 Credentials follow each source system's own field names. Omit `options.mode` to use the connector's default behavior, or set it to `full` for a full read. NetSuite and Workday accept `options["type.<field>"] = "json"` to preserve structured values for that field. The service currently accepts field selection and connector-supported incremental filters. A general-purpose filter API is a separate feature.
 
-Dataleaf covers source reads only. Discovery, scheduling and destination writes belong to the caller.
+Dataleaf covers source reads, discovery, samples and key lookups. Scheduling and destination writes belong to the caller.
+
+Per-connector setup notes: [Workday](docs/workday.md) and [SAP S/4HANA](docs/saps4hana.md).
 
 ## Checks
 
