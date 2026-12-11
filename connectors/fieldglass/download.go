@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/http"
 
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 var (

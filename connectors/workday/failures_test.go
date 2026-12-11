@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/enterprise/testsource"
-	"dataleaf/connectors/workday"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/enterprise/testsource"
+	"github.com/SSTalha/dataleaf/connectors/workday"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 func request(fields ...string) dataleaf.Request {

@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"strings"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/enterprise"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/enterprise"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 const maxPages = 100_000

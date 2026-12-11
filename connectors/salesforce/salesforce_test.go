@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/crm"
-	"dataleaf/connectors/internal/crm/crmtest"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/connectors/internal/crm/crmtest"
 )
 
 func TestExtractAndResume(t *testing.T) {

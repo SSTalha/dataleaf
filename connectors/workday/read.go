@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strconv"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/enterprise"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/enterprise"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 type collectionPage struct {

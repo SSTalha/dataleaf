@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/crm"
 )
 
 type connection struct {

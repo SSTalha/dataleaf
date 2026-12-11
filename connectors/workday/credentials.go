@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/enterprise"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/enterprise"
 )
 
 const maxHostLength = 255

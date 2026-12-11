@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 // expiredCode is Dataverse's error for a delta token it no longer retains.

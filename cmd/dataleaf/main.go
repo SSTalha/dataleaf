@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"dataleaf/connectors"
-	"dataleaf/internal/service"
+	"github.com/SSTalha/dataleaf/connectors"
+	"github.com/SSTalha/dataleaf/internal/service"
 )
 
 const (

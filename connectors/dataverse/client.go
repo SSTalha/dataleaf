@@ -5,7 +5,7 @@ import (
 	"errors"
 	"net/http"
 
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 const (

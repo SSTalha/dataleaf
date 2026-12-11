@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"dataleaf"
+	"github.com/SSTalha/dataleaf"
 )
 
 func TestProject(t *testing.T) {

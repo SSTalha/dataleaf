@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 const (

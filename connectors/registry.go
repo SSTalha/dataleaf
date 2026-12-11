@@ -2,17 +2,17 @@
 package connectors
 
 import (
-	"dataleaf"
-	"dataleaf/connectors/dataverse"
-	"dataleaf/connectors/fieldglass"
-	"dataleaf/connectors/hubspot"
-	"dataleaf/connectors/linear"
-	"dataleaf/connectors/netsuite"
-	"dataleaf/connectors/salesforce"
-	"dataleaf/connectors/saps4hana"
-	"dataleaf/connectors/sqlsource"
-	"dataleaf/connectors/velosity"
-	"dataleaf/connectors/workday"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/dataverse"
+	"github.com/SSTalha/dataleaf/connectors/fieldglass"
+	"github.com/SSTalha/dataleaf/connectors/hubspot"
+	"github.com/SSTalha/dataleaf/connectors/linear"
+	"github.com/SSTalha/dataleaf/connectors/netsuite"
+	"github.com/SSTalha/dataleaf/connectors/salesforce"
+	"github.com/SSTalha/dataleaf/connectors/saps4hana"
+	"github.com/SSTalha/dataleaf/connectors/sqlsource"
+	"github.com/SSTalha/dataleaf/connectors/velosity"
+	"github.com/SSTalha/dataleaf/connectors/workday"
 )
 
 // Registry returns the readers keyed by connector ID. sap_s4hana is registered

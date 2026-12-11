@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"dataleaf"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 type transport func(*http.Request) (*http.Response, error)

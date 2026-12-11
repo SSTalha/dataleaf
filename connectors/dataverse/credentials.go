@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"dataleaf"
+	"github.com/SSTalha/dataleaf"
 )
 
 const maxHostLen = 255

@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"dataleaf"
+	"github.com/SSTalha/dataleaf"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 	mssql "github.com/microsoft/go-mssqldb"

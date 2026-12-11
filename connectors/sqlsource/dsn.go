@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"dataleaf"
+	"github.com/SSTalha/dataleaf"
 )
 
 // postgresSSLModes are the standard libpq values. The default is verify-full;

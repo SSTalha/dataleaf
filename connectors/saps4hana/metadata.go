@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"dataleaf"
+	"github.com/SSTalha/dataleaf"
 )
 
 type property struct {

@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/enterprise/testsource"
-	"dataleaf/connectors/workday"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/enterprise/testsource"
+	"github.com/SSTalha/dataleaf/connectors/workday"
 )
 
 func TestJobFamiliesReadsActiveAndInactiveWithProjectedResult(t *testing.T) {

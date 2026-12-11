@@ -6,8 +6,8 @@ import (
 	"errors"
 	"net/http"
 
-	"dataleaf"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 func readError(err error) (int, string) {

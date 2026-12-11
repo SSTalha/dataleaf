@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"dataleaf"
+	"github.com/SSTalha/dataleaf"
 )
 
 type target struct{ host, origin, user, password string }

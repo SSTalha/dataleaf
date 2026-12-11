@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"dataleaf"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 const (

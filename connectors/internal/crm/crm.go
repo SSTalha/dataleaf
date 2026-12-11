@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"dataleaf"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 const Overlap = 5 * time.Minute

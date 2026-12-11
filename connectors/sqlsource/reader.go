@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"os"
 
-	"dataleaf"
+	"github.com/SSTalha/dataleaf"
 )
 
 // allowPrivateEnv controls whether database hosts may resolve to loopback,

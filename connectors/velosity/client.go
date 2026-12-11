@@ -7,7 +7,7 @@ import (
 	"net/http/cookiejar"
 	"strings"
 
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 const (

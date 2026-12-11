@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"dataleaf"
+	"github.com/SSTalha/dataleaf"
 )
 
 const (

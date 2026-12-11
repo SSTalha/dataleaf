@@ -1,4 +1,4 @@
-module dataleaf
+module github.com/SSTalha/dataleaf
 
 go 1.26
 

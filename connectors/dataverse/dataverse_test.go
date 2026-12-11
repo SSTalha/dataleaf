@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/crm/crmtest"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/crm/crmtest"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 type transport = crmtest.Transport

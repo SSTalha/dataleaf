@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"dataleaf"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 type readerFunc func(context.Context, dataleaf.Request, func(dataleaf.Page) error) error

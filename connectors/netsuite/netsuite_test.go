@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/enterprise/testsource"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/enterprise/testsource"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 func TestOAuthSignatureMatchesPythonFetcher(t *testing.T) {

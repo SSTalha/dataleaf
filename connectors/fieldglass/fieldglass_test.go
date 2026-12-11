@@ -8,10 +8,10 @@ import (
 	"reflect"
 	"testing"
 
-	"dataleaf"
-	"dataleaf/connectors/fieldglass"
-	"dataleaf/connectors/internal/enterprise/testsource"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/fieldglass"
+	"github.com/SSTalha/dataleaf/connectors/internal/enterprise/testsource"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 func TestDownloadKeepsRequestedFields(t *testing.T) {

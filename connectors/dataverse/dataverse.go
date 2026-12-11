@@ -13,9 +13,9 @@ import (
 	"slices"
 	"strings"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/crm"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 const (

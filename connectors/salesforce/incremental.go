@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/crm"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/crm"
 )
 
 const deletedRetention = 14 * 24 * time.Hour // Salesforce keeps deleted records this long

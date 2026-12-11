@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"dataleaf"
+	"github.com/SSTalha/dataleaf"
 	mssql "github.com/microsoft/go-mssqldb"
 )
 

@@ -2,17 +2,17 @@ package saps4hana
 
 import (
 	"context"
-	"dataleaf/internal/upstream"
 	"encoding/json"
 	"errors"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 	"net/http"
 	"net/url"
 	"reflect"
 	"strings"
 	"testing"
 
-	"dataleaf"
-	"dataleaf/connectors/internal/enterprise/testsource"
+	"github.com/SSTalha/dataleaf"
+	"github.com/SSTalha/dataleaf/connectors/internal/enterprise/testsource"
 )
 
 const service = "/sap/opu/odata/sap/API_BUSINESS_PARTNER"

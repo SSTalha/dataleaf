@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"dataleaf/connectors/internal/enterprise"
-	"dataleaf/internal/upstream"
+	"github.com/SSTalha/dataleaf/connectors/internal/enterprise"
+	"github.com/SSTalha/dataleaf/internal/upstream"
 )
 
 const (
