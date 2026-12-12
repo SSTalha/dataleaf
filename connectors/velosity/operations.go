@@ -32,8 +32,6 @@ func fieldSet(names string) map[string]struct{} {
 // operations mirrors the Python reader's allowlisted operations and fields.
 // list_invoices mirrors Velosity's default scope, which is DRAFT invoices only
 // (as in the Python reader); it is not every invoice.
-// Strict projection is unsupported: the source returns whole records, so
-// Read rejects StrictProjection with dataleaf.ErrProjection.
 var operations = map[string]operation{
 	"list_customers":               {method: http.MethodGet, path: "/v1/customers/pages/{page}", shape: shapePage, fields: fieldSet("customerID name customerName number customerNumber address city state postalCode country region geocodeStatus vertical source domain paymentTerms grossMarginTarget maxDaysAllowed isActive isPinned isWebShop createdByUserID createdUTC lastUpdatedByUserID lastUpdatedUTC")},
 	"list_quotes":                  {method: http.MethodPost, path: "/v1/salesquotes/pages/{page}", shape: shapePage, fields: fieldSet("salesQuoteID number description additionalNotes customerID customer status phase currencyID currency discountPercent paymentTerms leadTimeWeeks validityDays validityStartUTC validUntilUTC pdfGeneratedUTC teamID instanceID organizationID ownedByUserID createdByUserID createdUTC lastUpdatedByUserID lastUpdatedUTC lineItems items history")},

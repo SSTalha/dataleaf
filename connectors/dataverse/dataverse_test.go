@@ -26,7 +26,7 @@ func request() core.Request {
 			"client_id": "a03ace70-754d-43b7-9379-0fe1bd10c659", "client_secret": "mock-secret",
 		},
 		Resource: "list_accounts", Fields: []string{"accountid", "balance", "balance_label"},
-		Key: "accountid", BatchSize: 1, StrictProjection: true,
+		Key: "accountid", BatchSize: 1,
 	}
 }
 

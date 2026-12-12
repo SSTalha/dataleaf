@@ -41,9 +41,6 @@ func (r *reader) Read(ctx context.Context, req core.Request, emit func(core.Page
 	if req.Resource != "active_workers" {
 		return fmt.Errorf("%w: choose the Fieldglass active_workers resource", core.ErrInvalidRequest)
 	}
-	if req.StrictProjection {
-		return fmt.Errorf("%w: Fieldglass sends the entire download", core.ErrProjection)
-	}
 	if err := enterprise.RequireFull(req); err != nil {
 		return err
 	}

@@ -129,14 +129,6 @@ func TestRequestValidation(t *testing.T) {
 	}
 }
 
-func TestStrictProjectionRejectsBeforeAnyRequest(t *testing.T) {
-	_, calls, err := run(t, func(int, *http.Request) *http.Response { return reply(200, "[]") },
-		core.Request{Resource: "list_invoices", Fields: []string{"invoiceID"}, StrictProjection: true})
-	if !errors.Is(err, core.ErrProjection) || calls != 0 {
-		t.Fatalf("calls=%d err=%v", calls, err)
-	}
-}
-
 func TestOperationShapes(t *testing.T) {
 	record, _, err := run(t, func(int, *http.Request) *http.Response { return reply(200, `{"quoteCount":3,"x":1}`) },
 		core.Request{Resource: "get_quote_conversion", Fields: []string{"quoteCount"}})

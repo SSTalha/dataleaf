@@ -165,9 +165,6 @@ func stream(ctx context.Context, log *slog.Logger, w http.ResponseWriter, reader
 		if terminal != nil || (page.Checkpoint != nil && !page.Complete) {
 			return errors.New("invalid source completion boundary")
 		}
-		if body.StrictProjection && !page.ProjectionAtSource {
-			return core.ErrProjection
-		}
 		if page.Rows == nil {
 			page.Rows = []map[string]any{}
 		}

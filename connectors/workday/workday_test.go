@@ -2,7 +2,6 @@ package workday_test
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"reflect"
 	"testing"
@@ -74,16 +73,5 @@ func TestJobFamiliesReadsActiveAndInactiveWithProjectedResult(t *testing.T) {
 	want := []map[string]any{{"id": "one", "job.descriptor": "Family"}, {"id": "two", "job.descriptor": nil}, {"id": "old", "job.descriptor": nil}}
 	if !complete || !reflect.DeepEqual(rows, want) || !reflect.DeepEqual(calls, []string{":0", ":1", "true:0"}) {
 		t.Fatalf("rows %v, calls %v, complete %v", rows, calls, complete)
-	}
-}
-
-func TestStrictProjectionRefusesWorkdayBeforeNetwork(t *testing.T) {
-	client := testsource.Client(func(*http.Request) (int, string) {
-		t.Fatal("strict projection reached Workday")
-		return 400, "{}"
-	})
-	req := core.Request{Resource: "workers", Fields: []string{"id"}, StrictProjection: true}
-	if err := workday.New(client).Read(context.Background(), req, nil); !errors.Is(err, core.ErrProjection) {
-		t.Fatalf("expected projection error, got %v", err)
 	}
 }

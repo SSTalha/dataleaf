@@ -26,12 +26,12 @@ func TestStreamsPagesAndTerminalCheckpoint(t *testing.T) {
 		if r.BatchSize != core.DefaultBatchSize || r.Fields[0] != "id" {
 			t.Fatalf("invalid request passed to reader: %v", r.Fields)
 		}
-		if err := emit(core.Page{Rows: []map[string]any{{"id": json.Number("9007199254740993")}}, ProjectionAtSource: true}); err != nil {
+		if err := emit(core.Page{Rows: []map[string]any{{"id": json.Number("9007199254740993")}}, ProjectionAtSource: false}); err != nil {
 			return err
 		}
-		return emit(core.Page{Complete: true, ProjectionAtSource: true, Checkpoint: map[string]any{"since": "now"}})
+		return emit(core.Page{Complete: true, ProjectionAtSource: false, Checkpoint: map[string]any{"since": "now"}})
 	})
-	recorder := perform(t, read, "test-secret", `"strict_projection":true`)
+	recorder := perform(t, read, "test-secret", "")
 	if recorder.Code != http.StatusOK || !recorder.Flushed || recorder.Header().Get("Content-Type") != "application/x-ndjson" {
 		t.Fatalf("unexpected stream response: %d %v %s", recorder.Code, recorder.Header(), recorder.Body)
 	}
@@ -102,7 +102,6 @@ func TestErrorCodes(t *testing.T) {
 		err  error
 		code int
 	}{
-		{core.ErrProjection, http.StatusUnprocessableEntity},
 		{core.ErrCheckpointExpired, http.StatusConflict},
 		{nil, http.StatusBadGateway},
 	} {

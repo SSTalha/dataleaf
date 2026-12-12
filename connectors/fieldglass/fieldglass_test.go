@@ -44,17 +44,6 @@ func TestDownloadKeepsRequestedFields(t *testing.T) {
 	}
 }
 
-func TestStrictProjectionRefusesFieldglassBeforeDownload(t *testing.T) {
-	client := testsource.Client(func(*http.Request) (int, string) {
-		t.Fatal("strict projection downloaded the entire file")
-		return 400, "{}"
-	})
-	req := core.Request{Resource: "active_workers", Fields: []string{"worker_id"}, StrictProjection: true}
-	if err := fieldglass.New(client).Read(context.Background(), req, nil); !errors.Is(err, core.ErrProjection) {
-		t.Fatalf("expected projection error, got %v", err)
-	}
-}
-
 func read(status int, body string, mutate func(*core.Request)) ([]core.Page, error) {
 	client := testsource.Client(func(*http.Request) (int, string) { return status, body })
 	req := core.Request{Resource: "active_workers", Fields: []string{"worker_id"}, Credentials: map[string]string{"api_key": "k"}}

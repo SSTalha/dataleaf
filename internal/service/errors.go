@@ -15,8 +15,6 @@ func readError(err error) (int, string) {
 	switch {
 	case errors.Is(err, core.ErrInvalidRequest):
 		return http.StatusUnprocessableEntity, "invalid source settings, resource, or fields"
-	case errors.Is(err, core.ErrProjection):
-		return http.StatusUnprocessableEntity, core.ErrProjection.Error()
 	case errors.Is(err, core.ErrCheckpointExpired):
 		return http.StatusConflict, core.ErrCheckpointExpired.Error()
 	case errors.As(err, &status):

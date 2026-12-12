@@ -80,9 +80,6 @@ func validate(req *core.Request) ([]url.Values, error) {
 	if !ok {
 		return nil, fmt.Errorf("%w: choose a supported Workday collection", core.ErrInvalidRequest)
 	}
-	if req.StrictProjection {
-		return nil, fmt.Errorf("%w: Workday collections return all available fields", core.ErrProjection)
-	}
 	if err := enterprise.RequireFull(*req); err != nil {
 		return nil, err
 	}

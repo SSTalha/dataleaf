@@ -79,7 +79,6 @@ A connector that does not support an operation answers HTTP 501. Every request i
   "connector": "salesforce",
   "resource": "Opportunity",
   "fields": ["Id", "Amount"],
-  "strict_projection": true,
   "options": {"mode": "full"},
   "credentials": {
     "instance_url": "example.my.salesforce.com",
@@ -95,7 +94,6 @@ A connector that does not support an operation answers HTTP 501. Every request i
 | `key` | The source field that uniquely identifies a record. Connectors that track changes (the CRM connectors) require it to be one of the requested `fields`. Full-read connectors ignore it. |
 | `limit` | Return only the first rows. The stream then ends with a complete page marked `"truncated": true` when the source had more, and carries no checkpoint. Use it for samples. |
 | `options.mode` | `full`, `watermark` or `change_feed`. Omit it to use the connector's default. NetSuite and Workday also accept `options["type.<field>"] = "json"` to keep a structured value as JSON. |
-| `strict_projection` | Reject connectors that must read wider than the selection from the source. `velosity` and `sap_fieldglass` always read full records and filter in the service, so they fail with 422 when it is set. |
 
 The response streams newline-delimited JSON:
 
@@ -104,7 +102,7 @@ The response streams newline-delimited JSON:
 {"type":"page","page":{"rows":[],"complete":true,"projection_at_source":true}}
 ```
 
-`projection_at_source` says whether the source honoured the field selection. A source may also return structural metadata and fields needed to track changes.
+`projection_at_source` says whether the source honoured the field selection. A source may also return structural metadata and fields needed to track changes. Workday REST, Velosity and SAP Fieldglass trim wider source responses locally. NetSuite trims nested selections locally when the parent field was omitted.
 
 **A read succeeds only when a `page` frame with `complete: true` arrives.** An `error` frame, or a stream that ends without that page, means the read is incomplete.
 
@@ -144,7 +142,7 @@ Failures before streaming use these HTTP statuses. After streaming starts, the s
 | 401 | Missing or invalid service token. |
 | 404 | `connector unavailable`: unknown connector ID, or one that is disabled. `sap_s4hana` answers 404 unless `DATALEAF_ENABLE_SAP_S4HANA=true`. |
 | 409 | The checkpoint expired. Start a fresh baseline. |
-| 422 | Invalid request, or the source refused it: `source rejected the credentials` (source 401), `source denied access: check scopes or permissions` (403), `source object or endpoint was not found` (404), `source rejected the request: check the selected fields` (400), or `source cannot limit the response to the selected fields` (strict projection). |
+| 422 | Invalid request, or the source refused it: `source rejected the credentials` (source 401), `source denied access: check scopes or permissions` (403), `source object or endpoint was not found` (404), `source rejected the request: check the selected fields` (400). |
 | 501 | The connector does not support that operation (`test`, `describe` or `lookup`). |
 | 502 | The source failed or the read ended before completion. |
 | 503 | Too many concurrent reads (`Retry-After` is set), or the source rate limit (429) persisted after retries. |

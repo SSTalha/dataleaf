@@ -71,9 +71,6 @@ func (r *reader) plan(ctx context.Context, req core.Request) (*plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	if req.StrictProjection && !projected {
-		return nil, fmt.Errorf("%w: NetSuite returns the parent field for a nested selection", core.ErrProjection)
-	}
 	target, err := parseCredentials(req.Credentials)
 	if err != nil {
 		return nil, err

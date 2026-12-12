@@ -16,20 +16,18 @@ const (
 var (
 	ErrInvalidRequest    = errors.New("invalid fetch request")
 	ErrCheckpointExpired = errors.New("source checkpoint expired. Start a fresh baseline")
-	ErrProjection        = errors.New("source cannot limit the response to the selected fields")
 )
 
 // Request selects source fields. Checkpoint is the last committed source position,
 // and never a cursor used to page through the current read.
 type Request struct {
-	Credentials      map[string]string `json:"credentials"`
-	Resource         string            `json:"resource"`
-	Fields           []string          `json:"fields"`
-	Key              string            `json:"key,omitempty"`
-	BatchSize        int               `json:"batch_size,omitempty"`
-	Checkpoint       map[string]any    `json:"checkpoint,omitempty"`
-	Options          map[string]string `json:"options,omitempty"`
-	StrictProjection bool              `json:"strict_projection,omitempty"`
+	Credentials map[string]string `json:"credentials"`
+	Resource    string            `json:"resource"`
+	Fields      []string          `json:"fields"`
+	Key         string            `json:"key,omitempty"`
+	BatchSize   int               `json:"batch_size,omitempty"`
+	Checkpoint  map[string]any    `json:"checkpoint,omitempty"`
+	Options     map[string]string `json:"options,omitempty"`
 	// Limit stops the read after that many rows and marks the final page Truncated
 	// when the source had more. It is for samples; a limited read has no checkpoint.
 	Limit int `json:"limit,omitempty"`

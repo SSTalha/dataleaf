@@ -59,7 +59,7 @@ func TestBaselineAndIncrementalArchive(t *testing.T) {
 		}
 	})}
 	reader := New(client)
-	req := core.Request{Resource: "contacts", Fields: []string{"hs_object_id", "amount", "active"}, Key: "hs_object_id", StrictProjection: true, Credentials: map[string]string{"access_token": " private "}}
+	req := core.Request{Resource: "contacts", Fields: []string{"hs_object_id", "amount", "active"}, Key: "hs_object_id", Credentials: map[string]string{"access_token": " private "}}
 	var final core.Page
 	collect := func(page core.Page) error { final = page; return nil }
 	if err := reader.Read(context.Background(), req, collect); err != nil {

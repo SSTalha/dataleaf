@@ -56,7 +56,6 @@ func (r reader) Read(ctx context.Context, request core.Request, emit func(core.P
 }
 
 // plan validates the request: operation, key, then full-read guard and fields.
-// Strict projection is unsupported because Velosity returns whole records.
 func plan(request *core.Request) (operation, string, error) {
 	if err := request.Validate(); err != nil {
 		return operation{}, "", err
@@ -64,9 +63,6 @@ func plan(request *core.Request) (operation, string, error) {
 	op, ok := operations[request.Resource]
 	if !ok {
 		return operation{}, "", fmt.Errorf("%w: choose a supported Velosity collection", core.ErrInvalidRequest)
-	}
-	if request.StrictProjection {
-		return operation{}, "", core.ErrProjection
 	}
 	key := strings.TrimSpace(request.Credentials["api_key"])
 	if !enterprise.VisibleASCII(key) {

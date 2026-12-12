@@ -72,7 +72,6 @@ func TestWatermarkReadsProjectedFieldsAndCommitsAfterAllPages(t *testing.T) {
 	req := request()
 	req.BatchSize = 1
 	req.Fields = []string{"id", "name"}
-	req.StrictProjection = true
 	req.Checkpoint = map[string]any{"format": checkpointFormat, "since": "2026-01-02T03:00:00.000Z"}
 	var rows []map[string]any
 	var checkpoint map[string]any
@@ -93,19 +92,6 @@ func TestWatermarkReadsProjectedFieldsAndCommitsAfterAllPages(t *testing.T) {
 	}
 	if checkpoint["format"] != checkpointFormat || checkpoint["fields"] == nil || checkpoint["since"] == nil {
 		t.Fatalf("unexpected checkpoint: %v", checkpoint)
-	}
-}
-
-func TestStrictProjectionRefusesNetSuiteNestedFieldsBeforeNetwork(t *testing.T) {
-	client := testsource.Client(func(*http.Request) (int, string) {
-		t.Fatal("strict projection fetched the entire nested field")
-		return 400, "{}"
-	})
-	req := request()
-	req.Fields = []string{"subsidiary.refName"}
-	req.StrictProjection = true
-	if err := New(client).Read(context.Background(), req, nil); !errors.Is(err, core.ErrProjection) {
-		t.Fatalf("expected projection error, got %v", err)
 	}
 }
 
